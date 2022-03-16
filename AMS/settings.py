@@ -104,7 +104,7 @@ DATABASES = {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': 'fra_db',
         'USER': 'root',
-        'PASSWORD': 'yasin',
+        'PASSWORD': 'root',
         'HOST': '127.0.0.1',
         'PORT': '',
 

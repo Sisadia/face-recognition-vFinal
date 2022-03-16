@@ -3,6 +3,7 @@ from decimal import Decimal
 import os
 from django.contrib.auth.models import User
 from django.db import models
+from Course.models import Course_m
 
 # Create your models here.
 
@@ -37,3 +38,11 @@ class Attendance(models.Model):
 
     class Meta:
         db_table = 'attendancetable'
+
+
+class CourseAttendance(models.Model):
+    studentid = models.ForeignKey(ExtendedUser, on_delete=models.CASCADE)
+    courseid = models.ForeignKey(Course_m, on_delete=models.CASCADE)
+
+    class Meta:
+        db_table = 'courseattendancetable'
