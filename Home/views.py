@@ -7,10 +7,15 @@ from django.shortcuts import get_object_or_404, render
 from django.conf import settings
 import numpy as np
 import face_recognition
+from Course.models import Course_m
+
 from django.utils import timezone
 
 def home(request):
-    return render(request,'Home/homedashboard.html')
+    return render(request,'Home/homedashboard.html', {
+        "CourseData": Course_m.objects.all()
+    })
+
 
 
 def markAttendance(std_id):

@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS `attendancetable` (
   `time` datetime NOT NULL,
   `student_id` bigint NOT NULL,
   PRIMARY KEY (`attendance_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 
 --
 -- Dumping data for table `attendancetable`
