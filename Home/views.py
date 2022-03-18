@@ -2,11 +2,12 @@ from http.client import responses
 import cv2
 from cv2 import VideoCapture
 from django.shortcuts import render
-from Accounts.models import ExtendedUser, Attendance
+from Accounts.models import ExtendedUser, Attendance,CourseAttendance
 from django.shortcuts import get_object_or_404, render
 from django.conf import settings
 import numpy as np
 import face_recognition
+from Attendance.filters import AttendanceFilter
 from Course.models import Course_m
 
 from django.utils import timezone
@@ -17,11 +18,12 @@ def home(request):
     })
 
 
-
-def markAttendance(std_id):
+def markAttendance(std_id , course_id):
     stds = get_object_or_404(ExtendedUser, id = std_id)
-    attd = Attendance(student = stds, time = timezone.now())
-    print(timezone.now())
+    courseobj = get_object_or_404(Course_m, id = course_id)
+    attd = CourseAttendance(student = stds, course=courseobj,time = timezone.now())
+    # print(timezone.now())
+    print(attd)
     attd.save()
 
 def getAllStudentsInfo():
@@ -32,11 +34,11 @@ def getAllStudentsInfo():
             continue
         stdObj = {"name": obj.name, "id": obj.id, "image": obj.image}
         studentList.append(stdObj)
-    print(studentList)
+    # print(studentList)
     return studentList
 
 def getImageUrl(imgUrl):
-    print(str(imgUrl.url).split('/'))
+    # print(str(imgUrl.url).split('/'))
     return str(settings.BASE_DIR).replace("\\","/") + "/" + str(imgUrl.url).split('/')[1] + "/"+ str(imgUrl.url).split('/')[3]
 
 
@@ -49,13 +51,13 @@ def findEncodings(studentsInfo):
         img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
         encode = face_recognition.face_encodings(img)[0]
         encodeList.append(encode)
-    print(len(encodeList))
+    # print(len(encodeList))
     return encodeList
 
 def isAttendanceGiven(std_id):
     print(std_id)
     obj = Attendance.objects.filter(student_id = std_id)
-    print(obj)
+    # print(obj)
     if obj:
         return True
     return False
@@ -63,6 +65,8 @@ def isAttendanceGiven(std_id):
 
 def openCamera(request):
     if request.method == 'GET':
+        courseid=request.GET.get('course_id')
+        print(courseid)
         video = cv2.VideoCapture(0)
         studentInfoList = getAllStudentsInfo()
         encodeListKnown = findEncodings(studentInfoList)
@@ -86,8 +90,9 @@ def openCamera(request):
                 cv2.putText(frame, studentInfoList[matchIndex]["name"].upper(), (x1 + 6, y2 - 6), cv2.FONT_HERSHEY_COMPLEX, 1, (255, 255, 255), 2)
 
                 if not isAttendanceGiven(studentInfoList[matchIndex]["id"]):
-                    print(studentInfoList[matchIndex]["id"])
-                    markAttendance(studentInfoList[matchIndex]["id"])
+                    # print(studentInfoList[matchIndex]["id"])
+                    # print(studentInfoList[matchIndex]["id"],courseid)
+                    markAttendance(studentInfoList[matchIndex]["id"],courseid)
                 
             cv2.imshow("Frame", frame)
             k = cv2.waitKey(1)
@@ -97,5 +102,10 @@ def openCamera(request):
         cv2.destroyAllWindows()
         attendance_list = Attendance.objects.all()
         extendeduserdata = ExtendedUser.objects.all()
-        context = {"attendance_list": attendance_list, "extendeduserdata": extendeduserdata}
+
+        myFilter = AttendanceFilter(request.GET, queryset=attendance_list)
+        attendance_list = myFilter.qs
+
+
+        context = {"attendance_list": attendance_list, "extendeduserdata": extendeduserdata, "myFilter": myFilter}
         return render(request, 'Attendance/main.html' , context)

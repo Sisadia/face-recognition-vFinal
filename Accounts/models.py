@@ -1,6 +1,7 @@
 import datetime
 from decimal import Decimal
 import os
+from time import timezone
 from django.contrib.auth.models import User
 from django.db import models
 from Course.models import Course_m
@@ -41,8 +42,11 @@ class Attendance(models.Model):
 
 
 class CourseAttendance(models.Model):
-    studentid = models.ForeignKey(ExtendedUser, on_delete=models.CASCADE)
-    courseid = models.ForeignKey(Course_m, on_delete=models.CASCADE)
+    id = models.AutoField(primary_key=True)
+    student = models.ForeignKey(ExtendedUser, on_delete=models.CASCADE)
+    course = models.ForeignKey(Course_m, on_delete=models.CASCADE)
+    time = models.DateTimeField()
+
 
     class Meta:
         db_table = 'courseattendancetable'

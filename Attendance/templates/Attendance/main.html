@@ -19,14 +19,23 @@
 </head>
 <body>
     <br><hr> 
-    <div class="alert alert-success" role="alert">
-        <h3 class="text-center">Attendance Saved in DATABASE!</h3>
-    </div>
-
-      <br><br> 
       <div id="attendancelist">
 
         <h1 class="text-center"> Attendance List </h1>
+
+        <hr>
+
+        <form method="get">
+
+          {{myFilter.form}}
+
+
+          <button class="btn btn-primary" type="submit">
+            Search
+          </button>
+        </form>
+
+
 
         <table class="table">
           <thead>
