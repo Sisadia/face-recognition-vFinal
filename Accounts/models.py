@@ -18,7 +18,7 @@ class ExtendedUser(models.Model):
     user_role = models.CharField(max_length=20,null=True, blank=True)
     name = models.CharField(max_length=30)
     email = models.EmailField(max_length=50, unique=True, error_messages = {"email": "Please Enter Valid Email!!"})
-    course_name = models.CharField(max_length=30, null=True, blank=True)
+    course_name = models.CharField(max_length=200, null=True, blank=True)
     semester_name = models.CharField(max_length=30, null=True, blank=True)
     user = models.OneToOneField(User,on_delete = models.CASCADE)
     image = models.ImageField(null=True)
@@ -31,14 +31,6 @@ class ExtendedUser(models.Model):
     class Meta:
         db_table = 'extendeduser'
         
-
-class Attendance(models.Model):
-    attendance_id = models.AutoField(primary_key=True)
-    student = models.ForeignKey(ExtendedUser, on_delete=models.CASCADE)
-    time = models.DateTimeField()
-
-    class Meta:
-        db_table = 'attendancetable'
 
 
 class CourseAttendance(models.Model):

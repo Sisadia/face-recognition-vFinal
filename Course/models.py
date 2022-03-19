@@ -5,7 +5,7 @@ from django.db import models
 
 class Course_m(models.Model):
     course_id = models.AutoField(primary_key=True)
-    course_name = models.CharField(max_length=30, unique=True, null=True, blank=False)
+    course_name = models.CharField(max_length=200, unique=True, null=True, blank=False)
     course_code = models.CharField(max_length=10, unique=True, null=True, blank=False)
     semester_name = models.CharField(max_length=10,blank=False, null=True)
     

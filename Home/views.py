@@ -5,12 +5,11 @@ from warnings import filters
 import cv2
 from cv2 import VideoCapture
 from django.shortcuts import render,redirect
-from Accounts.models import ExtendedUser, Attendance,CourseAttendance
+from Accounts.models import ExtendedUser,CourseAttendance
 from django.shortcuts import get_object_or_404, render
 from django.conf import settings
 import numpy as np
 import face_recognition
-from Attendance.filters import AttendanceFilter
 from Course.models import Course_m
 
 from django.utils import timezone

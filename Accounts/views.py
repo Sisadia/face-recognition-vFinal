@@ -61,19 +61,11 @@ def register(request):
                     semester_name = request.POST.get('semester_name')
                     newextendeduser = ExtendedUser(user_role=user_role,name=name,email=email,image=image_url,student_id=student_id,course_name=course_name,semester_name=semester_name,user=user)
                     newextendeduser.save()
-                    if user_role == 'Director':
-                        Course_m.objects.filter(course_name=course_name).update(director_id=user)
                     if request.user.is_active:
                         messages.success(request, "User Registered Successfully!!")
                         return render(request, "add_user.html", context)
                     else:
                         return redirect("/accounts/login")
-            # else:
-            #     messages.error(request, "Password Does Not Matched!!")
-                if request.user.is_active:
-                    return render(request, "add_user.html", context)
-                else:
-                    return render(request, "registration.html", context_reg)
         else:
             if request.user.is_active:
                 return render(request, "add_user.html", context)

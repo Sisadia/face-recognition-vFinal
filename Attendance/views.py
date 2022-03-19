@@ -1,8 +1,6 @@
 from django.http import HttpResponseRedirect
 from django.shortcuts import render
-from Accounts.models import Attendance, ExtendedUser
-
-from .filters import AttendanceFilter
+from Accounts.models import CourseAttendance, ExtendedUser
 
 # Create your views here.
 
