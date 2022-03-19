@@ -20,6 +20,7 @@ Step 6: install packages
    * pip install opencv-contrib-python
    * pip install mysqlclient
    * pip install django-crispy-forms
+   * pip install django-filter
 
 Step 7: run Django
 python manage.py runserver
