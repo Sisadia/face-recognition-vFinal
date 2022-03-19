@@ -1,7 +1,10 @@
 from http.client import responses
+from itertools import count
+from turtle import st
+from warnings import filters
 import cv2
 from cv2 import VideoCapture
-from django.shortcuts import render
+from django.shortcuts import render,redirect
 from Accounts.models import ExtendedUser, Attendance,CourseAttendance
 from django.shortcuts import get_object_or_404, render
 from django.conf import settings
@@ -17,13 +20,30 @@ def home(request):
         "CourseData": Course_m.objects.all()
     })
 
+def report(request):
+    courseid=request.GET.get('course_id')
+    stdid=request.GET.get('student_id')
+    if stdid and courseid:
+        attendanceData = CourseAttendance.objects.filter(student_id = stdid, course_id = courseid)
+    elif stdid:
+        attendanceData = CourseAttendance.objects.filter(student_id = stdid)
+    elif courseid:
+        attendanceData = CourseAttendance.objects.filter(course_id = courseid)
+    else:
+        attendanceData = CourseAttendance.objects.all()
+
+    return render(request,'Home/report.html', {
+        "courses": Course_m.objects.all(),
+        "students": ExtendedUser.objects.filter(user_role__isnull = True),
+        "attendanceData": attendanceData
+    })
 
 def markAttendance(std_id , course_id):
     stds = get_object_or_404(ExtendedUser, id = std_id)
-    courseobj = get_object_or_404(Course_m, id = course_id)
+    courseobj = get_object_or_404(Course_m, course_id = course_id)
     attd = CourseAttendance(student = stds, course=courseobj,time = timezone.now())
     # print(timezone.now())
-    print(attd)
+    print(course_id, stds, courseobj)
     attd.save()
 
 def getAllStudentsInfo():
@@ -54,9 +74,8 @@ def findEncodings(studentsInfo):
     # print(len(encodeList))
     return encodeList
 
-def isAttendanceGiven(std_id):
-    print(std_id)
-    obj = Attendance.objects.filter(student_id = std_id)
+def isAttendanceGiven(std_id, courseId):
+    obj = CourseAttendance.objects.filter(student_id = std_id, course_id = courseId)
     # print(obj)
     if obj:
         return True
@@ -89,7 +108,7 @@ def openCamera(request):
                 cv2.rectangle(frame, (x1, y2 - 35), (x2, y2), (0, 255, 0), cv2.FILLED)
                 cv2.putText(frame, studentInfoList[matchIndex]["name"].upper(), (x1 + 6, y2 - 6), cv2.FONT_HERSHEY_COMPLEX, 1, (255, 255, 255), 2)
 
-                if not isAttendanceGiven(studentInfoList[matchIndex]["id"]):
+                if not isAttendanceGiven(studentInfoList[matchIndex]["id"], courseid):
                     # print(studentInfoList[matchIndex]["id"])
                     # print(studentInfoList[matchIndex]["id"],courseid)
                     markAttendance(studentInfoList[matchIndex]["id"],courseid)
@@ -100,12 +119,4 @@ def openCamera(request):
                 break
         video.release()
         cv2.destroyAllWindows()
-        attendance_list = Attendance.objects.all()
-        extendeduserdata = ExtendedUser.objects.all()
-
-        myFilter = AttendanceFilter(request.GET, queryset=attendance_list)
-        attendance_list = myFilter.qs
-
-
-        context = {"attendance_list": attendance_list, "extendeduserdata": extendeduserdata, "myFilter": myFilter}
-        return render(request, 'Attendance/main.html' , context)
+        return redirect('report')
