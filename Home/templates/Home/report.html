@@ -1,0 +1,49 @@
+{% extends 'Home/main.html' %}
+{% block content %}
+
+<div class="container">
+    <h1 class="text-center"> Attendance List </h1>
+    <form class="row d-flex align-items-center">
+        <div class="form-group col-3">
+            <select name="course_id" class="form-control">
+                <option selected="true" disabled value="">--Select Course--</option>
+                {% for data in courses %}
+                <option value="{{ data.course_id }}">{{ data.course_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group col-3">
+            <select name="student_id" class="form-control">
+                <option selected="true" disabled value="">--Select User--</option>
+                {% for data in students %}
+                <option value="{{ data.id }}">{{ data.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary mb-2">Search</button>
+            <a href="/" class="btn btn-success">Home</a>
+        </div>
+    </form>
+    <table class="table table-stripped">
+        <thead class="thead-dark">
+            <tr>
+                <th>Student</th>
+                <th>Course</th>
+                <th>Date</th>
+                <th>Time</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for attendance in attendanceData %}
+            <tr>
+                <td>{{ attendance.student.name }}</td>
+                <td>{{ attendance.course.course_name }}</td>
+                <td>{{ attendance.time|date:'M j, Y' }}</td>
+                <td>{{ attendance.time|date:'H:i:s A' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
