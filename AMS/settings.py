@@ -38,6 +38,8 @@ INSTALLED_APPS = [
     'Course',
     'Home',
     'Attendance',
+    'Faculty',
+    'django_filters',
     
 
 

@@ -9,16 +9,19 @@
 
         <br>
         <hr>
-        <div class="form-group">
-            <select class="form-control" name="course_name">
-                <option selected="true" disabled value="0">--Select Course--</option>
-                {% for data in CourseData %}
-                <option value="{{ data.course_name }}">{{ data.course_name }}</option>
-                {% endfor %}
-            </select>
-        </div>
+        <form>
+            <div class="form-group">
+                <select name="course_id" onchange="updateCourseId()" id="select-course" required="required" class="form-control">
+                    <option selected="true" disabled value="">--Select Course--</option>
+                    {% for data in CourseData %}
+                    <option value="{{ data.course_id }}">{{ data.course_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </form>
+        
         <h4 class="text-center">Recognizing Faces</h4>
-        <a href="/detect" class="btn btn-lg btn-primary btn-block" type="submit">Detect By Camera</a>
+        <a href="/detect" id="detect-btn" class="btn btn-lg btn-primary btn-block" type="submit">Detect By Camera</a>
         <br>
         <hr>
 
@@ -26,6 +29,22 @@
         <a href="/login" class="btn btn-lg btn-primary btn-block" type="submit">Redirect to website</a>
 
     </div>
-
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"
+        integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous"></script>
+    <script>
+        $('#detect-btn').on('click', (e) =>{
+            e.preventDefault()
+            if($('#select-course').val() == null){
+                alert('Select course first')
+                return false
+            }
+            window.location = $('#detect-btn').attr('href');
+            
+        })
+        function updateCourseId(){
+            let courseId = $('#select-course').val()
+            $('#detect-btn').attr('href', '/detect?course_id=' + courseId)
+        }
+    </script>
 </body>
 {% endblock %}

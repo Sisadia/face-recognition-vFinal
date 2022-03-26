@@ -114,25 +114,31 @@
                 <i class="right fas fa-angle-left"></i>
               </p>
             </a>
-            <ul class="nav nav-treeview ml-2">
-              <li class="nav-item">
+        <ul class="nav nav-treeview ml-2">
+          <li class="nav-item">
                 <a href="{% url 'accounts:add_user' %}" class="nav-link">
                   <i class="fa fa-user-plus nav-icon"></i>
                   <p>
-                    Register Users
+                    Register Student
                   </p>
                 </a>
-              </li>
+          </li>
 
-              <li class="nav-item">
+          <li class="nav-item">
+            <a href="{% url 'faculty:add' %}" class="nav-link">
+            <i class="fa fa-chalkboard-teacher nav-icon"></i>
+            <p>Add Faculty</p>
+            </a>
+          </li>
+
+          <li class="nav-item">
                 <a href="{% url 'accounts:update_profile' %}" class="nav-link">
                   <i class="fa fa-user-edit nav-icon"></i>
-                  <p>Update Profile</p>
+                  <p>Update Admin Profile</p>
                 </a>
-              </li>
+          </li>
         </ul>
       </nav>
-      <!-- /.sidebar-menu -->
     </div>
     <!-- /.sidebar -->
   </aside>

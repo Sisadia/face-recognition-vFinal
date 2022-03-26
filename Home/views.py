@@ -1,8 +1,11 @@
 from http.client import responses
+from itertools import count
+from turtle import st
+from warnings import filters
 import cv2
 from cv2 import VideoCapture
-from django.shortcuts import render
-from Accounts.models import ExtendedUser, Attendance
+from django.shortcuts import render,redirect
+from Accounts.models import ExtendedUser,CourseAttendance
 from django.shortcuts import get_object_or_404, render
 from django.conf import settings
 import numpy as np
@@ -16,12 +19,30 @@ def home(request):
         "CourseData": Course_m.objects.all()
     })
 
+def report(request):
+    courseid=request.GET.get('course_id')
+    stdid=request.GET.get('student_id')
+    if stdid and courseid:
+        attendanceData = CourseAttendance.objects.filter(student_id = stdid, course_id = courseid)
+    elif stdid:
+        attendanceData = CourseAttendance.objects.filter(student_id = stdid)
+    elif courseid:
+        attendanceData = CourseAttendance.objects.filter(course_id = courseid)
+    else:
+        attendanceData = CourseAttendance.objects.all()
 
+    return render(request,'Home/report.html', {
+        "courses": Course_m.objects.all(),
+        "students": ExtendedUser.objects.filter(user_role__isnull = True),
+        "attendanceData": attendanceData
+    })
 
-def markAttendance(std_id):
+def markAttendance(std_id , course_id):
     stds = get_object_or_404(ExtendedUser, id = std_id)
-    attd = Attendance(student = stds, time = timezone.now())
-    print(timezone.now())
+    courseobj = get_object_or_404(Course_m, course_id = course_id)
+    attd = CourseAttendance(student = stds, course=courseobj,time = timezone.now())
+    # print(timezone.now())
+    print(course_id, stds, courseobj)
     attd.save()
 
 def getAllStudentsInfo():
@@ -32,11 +53,11 @@ def getAllStudentsInfo():
             continue
         stdObj = {"name": obj.name, "id": obj.id, "image": obj.image}
         studentList.append(stdObj)
-    print(studentList)
+    # print(studentList)
     return studentList
 
 def getImageUrl(imgUrl):
-    print(str(imgUrl.url).split('/'))
+    # print(str(imgUrl.url).split('/'))
     return str(settings.BASE_DIR).replace("\\","/") + "/" + str(imgUrl.url).split('/')[1] + "/"+ str(imgUrl.url).split('/')[3]
 
 
@@ -49,13 +70,12 @@ def findEncodings(studentsInfo):
         img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
         encode = face_recognition.face_encodings(img)[0]
         encodeList.append(encode)
-    print(len(encodeList))
+    # print(len(encodeList))
     return encodeList
 
-def isAttendanceGiven(std_id):
-    print(std_id)
-    obj = Attendance.objects.filter(student_id = std_id)
-    print(obj)
+def isAttendanceGiven(std_id, courseId):
+    obj = CourseAttendance.objects.filter(student_id = std_id, course_id = courseId)
+    # print(obj)
     if obj:
         return True
     return False
@@ -63,6 +83,8 @@ def isAttendanceGiven(std_id):
 
 def openCamera(request):
     if request.method == 'GET':
+        courseid=request.GET.get('course_id')
+        print(courseid)
         video = cv2.VideoCapture(0)
         studentInfoList = getAllStudentsInfo()
         encodeListKnown = findEncodings(studentInfoList)
@@ -85,9 +107,10 @@ def openCamera(request):
                 cv2.rectangle(frame, (x1, y2 - 35), (x2, y2), (0, 255, 0), cv2.FILLED)
                 cv2.putText(frame, studentInfoList[matchIndex]["name"].upper(), (x1 + 6, y2 - 6), cv2.FONT_HERSHEY_COMPLEX, 1, (255, 255, 255), 2)
 
-                if not isAttendanceGiven(studentInfoList[matchIndex]["id"]):
-                    print(studentInfoList[matchIndex]["id"])
-                    markAttendance(studentInfoList[matchIndex]["id"])
+                if not isAttendanceGiven(studentInfoList[matchIndex]["id"], courseid):
+                    # print(studentInfoList[matchIndex]["id"])
+                    # print(studentInfoList[matchIndex]["id"],courseid)
+                    markAttendance(studentInfoList[matchIndex]["id"],courseid)
                 
             cv2.imshow("Frame", frame)
             k = cv2.waitKey(1)
@@ -95,7 +118,4 @@ def openCamera(request):
                 break
         video.release()
         cv2.destroyAllWindows()
-        attendance_list = Attendance.objects.all()
-        extendeduserdata = ExtendedUser.objects.all()
-        context = {"attendance_list": attendance_list, "extendeduserdata": extendeduserdata}
-        return render(request, 'Attendance/main.html' , context)
+        return redirect('report')

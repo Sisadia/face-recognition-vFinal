@@ -82,23 +82,17 @@
                 </div>
 
                 <div class="form-group">
-                    <select class="form-control" name="faculty_id">
-                        <option  disabled value="0" selected>--Select Faculty--</option>
-                        {% for data in UserData %}
-                            {% if data.user_role == "Faculty" %}
-                                <option value="{{ data.user_id }}">{{ data.name }}</option>
-                            {% endif %}
-                        {% endfor %}
-                    </select>
+                    <label for="faculty_name">Faculty Name</label>
+                    <div class="input-group-prepend">
+                        <input type="text" name="faculty_name" class="form-control " id="faculty_name" placeholder="Mr. John" aria-describedby="faculty_name">
+                    </div>
                 </div>
 
                 <div class="form-group">
-                    <select class="form-control" name="semester_id">
-                        <option disabled value="0" selected>--Select Semester--</option>
-                        {% for data in SemesterData %}
-                            <option value="{{ data.semester_id }}">{{ data.semester_name }}</option>
-                        {% endfor %}
-                    </select>
+                    <label for="semester_name">Semester</label>
+                    <div class="input-group-prepend">
+                        <input type="text" name="semester_name" class="form-control " id="semester_name" placeholder="Autumn 2022" aria-describedby="semester_name">
+                    </div>
                 </div>
 
             </div>
@@ -114,57 +108,6 @@
         </form>
     </div>
 
-
-    <!-- Table Coding -->
-    <div class="card card-info" style="margin-top: 8%">
-        <div class="card-header">
-            <h3 class="card-title" style="font-weight: bold; font-family: sans-serif; height: 13px;">
-
-            </h3>
-        </div>
-        <!-- /.card-header -->
-
-        <!-- <div class="card-body">
-            <div id="example1_wrapper" class="dataTables_wrapper dt-bootstrap4"><div class="row"><div class="col-sm-12 col-md-6"></div></div><div class="row"><div class="col-sm-12"><table id="tbl_faculty_mgmt" class="table table-bordered table-striped dataTable dtr-inline" role="grid" aria-describedby="example1_info">
-
-                <thead>
-                <tr role="row">
-                    <th tabindex="0" aria-controls="example1" rowspan="1" colspan="1">Faculty_Subject_Id</th>
-                    <th tabindex="0" aria-controls="example1" rowspan="1" colspan="1">Course</th>
-                    <th tabindex="0" aria-controls="example1" rowspan="1" colspan="1">Semester</th>
-                    <th tabindex="0" aria-controls="example1" rowspan="1" colspan="1">Faculty</th>
-                </tr>
-                </thead>
-
-                <tbody>
-                {% for data in FactSubjectData %}
-                {% if forloop.counter|divisibleby:2 %}
-                <tr class="even">
-                    <td>{{ data.fact_subject_id }}</td>
-                    <td>{{ data.batch_id }}</td>
-                    <td>{{ data.course_id }}</td>
-                    <td>{{ data.faculty_id.extendeduser.name }}</td>
-                    <td>{{ data.semester_id }}</td>
-                    <td>{{ data.subject_id }}</td>
-                </tr>
-
-                {% else %}
-                <tr class="odd">
-                    <td>{{ data.fact_subject_id }}</td>
-                    <td>{{ data.batch_id }}</td>
-                    <td>{{ data.course_id }}</td>
-                    <td>{{ data.faculty_id.extendeduser.name }}</td>
-                    <td>{{ data.semester_id }}</td>
-                    <td>{{ data.subject_id }}</td>
-                </tr>
-                {% endif %}
-                {% endfor %}
-                </tbody>
-            </table></div></div>
-                <div class="row"><div class="col-sm-12 col-md-5"><div class="dataTables_info" id="example1_info" role="status" aria-live="polite">Showing 1 to 4 of 10 entries</div></div><div class="col-sm-12 col-md-7"><div class="dataTables_paginate paging_simple_numbers" id="example1_paginate"><ul class="pagination"><li class="paginate_button page-item previous disabled" id="example1_previous"><a href="#" aria-controls="example1" data-dt-idx="0" tabindex="0" class="page-link">Previous</a></li><li class="paginate_button page-item active"><a href="#" aria-controls="example1" data-dt-idx="1" tabindex="0" class="page-link">1</a></li><li class="paginate_button page-item "><a href="#" aria-controls="example1" data-dt-idx="2" tabindex="0" class="page-link">2</a></li><li class="paginate_button page-item "><a href="#" aria-controls="example1" data-dt-idx="3" tabindex="0" class="page-link">3</a></li><li class="paginate_button page-item "><a href="#" aria-controls="example1" data-dt-idx="4" tabindex="0" class="page-link">4</a></li><li class="paginate_button page-item "><a href="#" aria-controls="example1" data-dt-idx="5" tabindex="0" class="page-link">5</a></li><li class="paginate_button page-item "><a href="#" aria-controls="example1" data-dt-idx="6" tabindex="0" class="page-link">6</a></li><li class="paginate_button page-item next" id="example1_next"><a href="#" aria-controls="example1" data-dt-idx="7" tabindex="0" class="page-link">Next</a></li></ul></div></div></div></div>
-        </div> -->
-        <!-- /.card-body -->
-    </div>
     {% endblock content %}
 
 
