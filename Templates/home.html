@@ -1,24 +1,120 @@
 {% extends BaseTemplate %}
-{% load static %}
+{% block title %}Admin Dashboard{% endblock title %}
+{% block header %}Dashboard Overview{% endblock header %}
 
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title%} Dashboard {% endblock title %}</title>
-</head>
-
-<body class="hold-transition sidebar-mini layout-fixed">
-<div class="wrapper">
-    {% block content %}
- 
-    <div class="col-xs-8" align="center">
-        <h1>Welcome to ADMIN DASHBOARD</h1>
+{% block content %}
+<div class="row">
+  <div class="col-lg-3 col-6 mb-3">
+    <div class="small-box bg-info">
+      <div class="inner">
+        <h3>{{ total_courses }}</h3>
+        <p>Courses</p>
+      </div>
+      <div class="icon"><i class="fas fa-book"></i></div>
+      <a href="{% url 'course:add' %}" class="small-box-footer">Manage Courses <i class="fas fa-arrow-circle-right"></i></a>
     </div>
-    {% endblock content %}
+  </div>
 
-</body>
+  <div class="col-lg-3 col-6 mb-3">
+    <div class="small-box bg-success">
+      <div class="inner">
+        <h3>{{ total_students }}</h3>
+        <p>Registered Students</p>
+      </div>
+      <div class="icon"><i class="fas fa-user-graduate"></i></div>
+      <a href="{% url 'accounts:add_user' %}" class="small-box-footer">Manage Students <i class="fas fa-arrow-circle-right"></i></a>
+    </div>
+  </div>
+
+  <div class="col-lg-3 col-6 mb-3">
+    <div class="small-box bg-warning">
+      <div class="inner">
+        <h3>{{ total_faculty }}</h3>
+        <p>Faculty Allocations</p>
+      </div>
+      <div class="icon"><i class="fas fa-chalkboard-teacher"></i></div>
+      <a href="{% url 'faculty:add' %}" class="small-box-footer">Manage Faculty <i class="fas fa-arrow-circle-right"></i></a>
+    </div>
+  </div>
+
+  <div class="col-lg-3 col-6 mb-3">
+    <div class="small-box bg-primary">
+      <div class="inner">
+        <h3>{{ today_attendance_count }}</h3>
+        <p>Marked Present Today</p>
+      </div>
+      <div class="icon"><i class="fas fa-clipboard-check"></i></div>
+      <a href="{% url 'report' %}" class="small-box-footer">View Reports <i class="fas fa-arrow-circle-right"></i></a>
+    </div>
+  </div>
 </div>
-</html>
 
+<div class="row">
+  <div class="col-lg-4 mb-4">
+    <div class="card h-100">
+      <div class="card-header bg-white border-bottom">
+        <h5 class="card-title font-weight-bold mb-0">
+          <i class="fas fa-camera text-primary mr-2"></i>Quick Camera Attendance
+        </h5>
+      </div>
+      <div class="card-body">
+        <form action="{% url 'detect' %}" method="get">
+          <div class="form-group">
+            <label for="quick-course">Select Course</label>
+            <select id="quick-course" name="course_id" class="form-control" required>
+              <option value="" disabled selected>-- Select Course --</option>
+              {% for c in courses %}
+              <option value="{{ c.course_id }}">{{ c.course_name }}{% if c.course_code %} ({{ c.course_code }}){% endif %}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">
+            <i class="fas fa-video mr-1"></i>Launch Live Recognition
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8 mb-4">
+    <div class="card h-100">
+      <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+        <h5 class="card-title font-weight-bold mb-0">
+          <i class="fas fa-history text-info mr-2"></i>Recent Attendance
+        </h5>
+        <a href="{% url 'report' %}" class="btn btn-sm btn-outline-primary">Full Report</a>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead class="thead-light">
+              <tr>
+                <th>Student ID</th>
+                <th>Student</th>
+                <th>Course</th>
+                <th>Date</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for rec in recent_attendance %}
+              <tr>
+                <td><span class="badge badge-light border">{{ rec.student.student_id|default:rec.student_id }}</span></td>
+                <td class="font-weight-medium">{{ rec.student.name }}</td>
+                <td>{{ rec.course.course_name }}</td>
+                <td>{{ rec.time|date:"M j, Y" }}</td>
+                <td>{{ rec.time|date:"h:i:s A" }}</td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="5" class="text-center text-muted py-4">No attendance records recorded yet.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock content %}

@@ -1,4 +1,23 @@
-Accounts/__pycache__
-Accounts/migrations
-AMS/__pycache__
-Atendance/__pycache__
+# Python / Virtualenv
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Django / Local DB / Secrets
+db.sqlite3
+.env
+*.log
+
+# Uploaded user photos (keep sample biden.jpg for tests)
+media/*
+!media/biden.jpg
+
+# Cache, evaluation data & OS artifacts
+media/.embedding_cache.npz
+evaluation/data/
+evaluation/.mplconfig/
+.DS_Store
+Thumbs.db

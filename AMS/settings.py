@@ -12,6 +12,27 @@ https://docs.djangoproject.com/en/3.2/ref/settings/
 
 import os
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+
+def _detect_local_timezone(default: str = "UTC") -> str:
+    env_tz = (os.environ.get("DJANGO_TIME_ZONE") or os.environ.get("TZ") or "").strip()
+    if env_tz:
+        try:
+            ZoneInfo(env_tz)
+            return env_tz
+        except ZoneInfoNotFoundError:
+            pass
+    try:
+        localtime_path = os.path.realpath("/etc/localtime")
+        marker = "zoneinfo/"
+        if marker in localtime_path:
+            tz_name = localtime_path.split(marker, 1)[1]
+            ZoneInfo(tz_name)
+            return tz_name
+    except (OSError, ZoneInfoNotFoundError):
+        pass
+    return default
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -21,12 +42,19 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/3.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-yac0&8g6yfiuk@*s@h6pgli=k&r&jsom8#3v1twg1w3vn)cr0&'
+SECRET_KEY = os.environ.get(
+    'DJANGO_SECRET_KEY',
+    'django-insecure-local-dev-key-change-in-production',
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DJANGO_DEBUG', 'True').lower() == 'true'
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    h.strip()
+    for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '127.0.0.1,localhost').split(',')
+    if h.strip()
+]
 
 
 # Application definition
@@ -69,7 +97,7 @@ ROOT_URLCONF = 'AMS.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [BASE_DIR,'Templates'],
+        'DIRS': [BASE_DIR / 'Templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -88,34 +116,28 @@ WSGI_APPLICATION = 'AMS.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/3.2/ref/settings/#databases
 
-# """DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.sqlite3',
-#         'NAME': BASE_DIR / 'db.sqlite3',
-#     }
-# }"""
-
-DATABASES = {
-
-    'defaultdb': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    },
-
-    'default': {
-        'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'fra_db',
-        'USER': 'root',
-        'PASSWORD': 'root',
-        'HOST': '127.0.0.1',
-        'PORT': '',
-
-        'OPTIONS':
-        {
-            'sql_mode': 'traditional',
+# Database: defaults to SQLite for local dev/testing; set DB_ENGINE=mysql for MySQL.
+if os.environ.get('DB_ENGINE', 'sqlite').lower() == 'mysql':
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.mysql',
+            'NAME': os.environ.get('DB_NAME', 'fra_db'),
+            'USER': os.environ.get('DB_USER', 'root'),
+            'PASSWORD': os.environ.get('DB_PASSWORD', ''),
+            'HOST': os.environ.get('DB_HOST', '127.0.0.1'),
+            'PORT': os.environ.get('DB_PORT', '3306'),
+            'OPTIONS': {
+                'sql_mode': 'traditional',
+            },
         }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 
 # Password validation
@@ -142,11 +164,9 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'Asia/Dhaka'
+TIME_ZONE = _detect_local_timezone()
 
 USE_I18N = True
-
-USE_L10N = True
 
 USE_TZ = True
 
@@ -168,3 +188,10 @@ STATICFILES_DIRS = [
 # https://docs.djangoproject.com/en/3.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Face recognition engine defaults (calibrated via evaluation/benchmark.py)
+FACE_MATCH_THRESHOLD = float(os.environ.get('FACE_MATCH_THRESHOLD', '0.51'))
+FACE_DETECT_SCALE = float(os.environ.get('FACE_DETECT_SCALE', '0.5'))
+FACE_CONSENSUS_FRAMES = int(os.environ.get('FACE_CONSENSUS_FRAMES', '5'))
+FACE_ENROLL_JITTERS = int(os.environ.get('FACE_ENROLL_JITTERS', '5'))
+FACE_EMBEDDING_CACHE_PATH = BASE_DIR / 'media' / '.embedding_cache.npz'

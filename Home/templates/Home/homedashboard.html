@@ -1,50 +1,103 @@
 {% extends 'Home/main.html' %}
+{% block title %}Take Attendance{% endblock title %}
+
 {% block content %}
-
-<body>
-
-    <div class="container">
-
-        <h1 class="d-flex justify-content-center">Face Recognition Based Attendance System</h1>
-
-        <br>
-        <hr>
-        <form>
-            <div class="form-group">
-                <select name="course_id" onchange="updateCourseId()" id="select-course" required="required" class="form-control">
-                    <option selected="true" disabled value="">--Select Course--</option>
-                    {% for data in CourseData %}
-                    <option value="{{ data.course_id }}">{{ data.course_name }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-        </form>
-        
-        <h4 class="text-center">Recognizing Faces</h4>
-        <a href="/detect" id="detect-btn" class="btn btn-lg btn-primary btn-block" type="submit">Detect By Camera</a>
-        <br>
-        <hr>
-
-        <h4 class="text-center">Attendance Management System</h4>
-        <a href="/login" class="btn btn-lg btn-primary btn-block" type="submit">Redirect to website</a>
-
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="text-center mb-4">
+      <h2 class="font-weight-bold mb-1">Face Recognition Attendance System</h2>
+      <p class="text-muted mb-0">
+        Open-set real-time student verification with calibrated distance thresholding and multi-frame consensus.
+      </p>
     </div>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"
-        integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous"></script>
-    <script>
-        $('#detect-btn').on('click', (e) =>{
-            e.preventDefault()
-            if($('#select-course').val() == null){
-                alert('Select course first')
-                return false
-            }
-            window.location = $('#detect-btn').attr('href');
-            
-        })
-        function updateCourseId(){
-            let courseId = $('#select-course').val()
-            $('#detect-btn').attr('href', '/detect?course_id=' + courseId)
-        }
-    </script>
-</body>
-{% endblock %}
+
+    <div class="row mb-4 text-center">
+      <div class="col-md-4 mb-2">
+        <div class="stat-pill">
+          <div class="text-muted small text-uppercase">Courses</div>
+          <div class="h4 font-weight-bold mb-0 text-primary">{{ CourseData|length }}</div>
+        </div>
+      </div>
+      <div class="col-md-4 mb-2">
+        <div class="stat-pill">
+          <div class="text-muted small text-uppercase">Enrolled Faces</div>
+          <div class="h4 font-weight-bold mb-0 text-success">{{ enrolled_students_count }}</div>
+        </div>
+      </div>
+      <div class="col-md-4 mb-2">
+        <div class="stat-pill">
+          <div class="text-muted small text-uppercase">Marked Today</div>
+          <div class="h4 font-weight-bold mb-0 text-info">{{ today_attendance_count }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-body p-4">
+        <h5 class="font-weight-bold mb-3">
+          <i class="fas fa-video text-primary mr-2"></i>Start Attendance Session
+        </h5>
+        <form id="course-form" action="{% url 'detect' %}" method="get">
+          <div class="form-group">
+            <label for="select-course" class="font-weight-medium">Select Course</label>
+            <select name="course_id" id="select-course" required class="form-control form-control-lg">
+              <option value="" disabled selected>-- Select a Course --</option>
+              {% for data in CourseData %}
+              <option value="{{ data.course_id }}">
+                {{ data.course_name }}{% if data.course_code %} ({{ data.course_code }}){% endif %}
+              </option>
+              {% endfor %}
+            </select>
+            {% if not CourseData %}
+            <small class="form-text text-danger">
+              No courses found yet. Log in to the Admin Dashboard to add a course first.
+            </small>
+            {% endif %}
+          </div>
+          <button type="submit" id="detect-btn" class="btn btn-primary btn-lg btn-block">
+            <i class="fas fa-camera mr-2"></i>Launch Live Camera Recognition
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-md-6 mb-3">
+        <a href="{% url 'report' %}" class="card text-decoration-none text-dark h-100">
+          <div class="card-body d-flex align-items-center">
+            <div class="mr-3 text-info"><i class="fas fa-file-alt fa-2x"></i></div>
+            <div>
+              <h6 class="font-weight-bold mb-1">Attendance Reports</h6>
+              <small class="text-muted">Filter by course, student ID, or date & export PDF / CSV</small>
+            </div>
+          </div>
+        </a>
+      </div>
+      <div class="col-md-6 mb-3">
+        <a href="{% if request.user.is_authenticated %}{% url 'homepage' %}{% else %}{% url 'login' %}{% endif %}" class="card text-decoration-none text-dark h-100">
+          <div class="card-body d-flex align-items-center">
+            <div class="mr-3 text-secondary"><i class="fas fa-user-shield fa-2x"></i></div>
+            <div>
+              <h6 class="font-weight-bold mb-1">
+                {% if request.user.is_authenticated %}Admin Dashboard{% else %}Admin Login{% endif %}
+              </h6>
+              <small class="text-muted">Manage courses, register student photos, and allocate faculty</small>
+            </div>
+          </div>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock content %}
+
+{% block extra_scripts %}
+<script>
+  $('#course-form').on('submit', function(e) {
+    if (!$('#select-course').val()) {
+      e.preventDefault();
+      alert('Please select a course first.');
+    }
+  });
+</script>
+{% endblock extra_scripts %}

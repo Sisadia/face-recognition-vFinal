@@ -195,13 +195,13 @@ CREATE TABLE IF NOT EXISTS `auth_user` (
 ) ENGINE=InnoDB AUTO_INCREMENT=73 DEFAULT CHARSET=latin1;
 
 --
--- Dumping data for table `auth_user`
+-- Dumping data for table `auth_user` (sanitized sample accounts)
 --
 
 INSERT INTO `auth_user` (`id`, `password`, `last_login`, `is_superuser`, `username`, `first_name`, `last_name`, `email`, `is_staff`, `is_active`, `date_joined`) VALUES
-(1, 'pbkdf2_sha256$320000$dTK2XIWZfK9vTgTLHyXAHM$M4CMR+oVWACpCFnIjEWyNJtk4fXxVdd/qdaKsmaYnA8=', '2022-03-14 17:14:58.050144', 1, 'admin', '', '', 'admin@gmail.com', 1, 1, '2021-07-19 00:38:12.177788'),
-(71, '!P66bFPtXmpRzCsdyQcNwoww3JZwwFCSmPjD0GG2L', NULL, 0, 'sadia', '', '', 'shoronsrs@gmail.com', 0, 1, '2022-02-07 09:26:10.088776'),
-(72, '!tEQQs1K3b4GVqSpOoEENBIOGcrCuw3Xb00yw29II', NULL, 0, 'biden', '', '', 'biden@biden.com', 0, 1, '2022-02-08 06:56:17.024364');
+(1, 'REDACTED_USE_CREATESUPERUSER', NULL, 1, 'admin', '', '', 'admin@example.com', 1, 1, '2021-07-19 00:38:12.177788'),
+(71, '!', NULL, 0, 'student1', '', '', 'student1@example.com', 0, 1, '2022-02-07 09:26:10.088776'),
+(72, '!', NULL, 0, 'biden', '', '', 'biden@example.com', 0, 1, '2022-02-08 06:56:17.024364');
 
 -- --------------------------------------------------------
 
@@ -417,18 +417,7 @@ CREATE TABLE IF NOT EXISTS `django_session` (
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 
 --
--- Dumping data for table `django_session`
---
-
-INSERT INTO `django_session` (`session_key`, `session_data`, `expire_date`) VALUES
-('3d4y5u86iaxt6eu1nw8qdrmufdbse00i', '.eJxVjMsOwiAQRf-FtSFAeUxduvcbyMxApWogKe3K-O_apAvd3nPOfYmI21ri1vMS5yTOQovT70bIj1x3kO5Yb01yq-syk9wVedAury3l5-Vw_w4K9vKtWVEwThvDHABhHJgykB5wnNho7wYPACaAB04alPV2AkoIyXpQ2jnx_gDNgzb0:1nFEod:Lf9UT-prqaxoVVzt5BY9Rbp3ib1Xvb1VIJaiVqb8O-A', '2022-02-16 12:32:51.716458'),
-('4wyaldkt0cxrfpuh5yapqsgkwwbaps6l', '.eJxVjMEOwiAQRP-FsyHQQhc8eu83ENjdStVAUtqT8d9tkx70Npn3Zt4ixG3NYWu8hJnEVWhx-e1SxCeXA9AjlnuVWMu6zEkeijxpk2Mlft1O9-8gx5b3NYMxRmOCwZHp_Z69RWsdcEQiVMyJBujZcqcia7Aandeeu54VmGkSny_cCDfk:1nToHa:IlrOdbsCNN-20zV213CjIYcXxXk54XavQVBztBB8ne4', '2022-03-28 17:14:58.059145'),
-('72jagc0k7u0n4jfbtmbffp71fhvy1im6', '.eJxVjMEOwiAQRP-FsyFAYaUevfsNZHcBqRpISnsy_rtt0oMeZ96beYuA61LC2tMcpiguwojTb0fIz1R3EB9Y701yq8s8kdwVedAuby2m1_Vw_w4K9rKtUevEQDgiG2O9jQDOsht5cNpAJlR-iI637IHYKTgPWZnsAcgoz1l8vuESN58:1m5IIG:zK8qzTi9a13Lga-VNTQeUeU_pYeRSOBc9qKXRqCLZ9c', '2021-08-02 01:42:04.557894'),
-('krobvh2hm5lsqi8gndbmuxfr82cih9re', '.eJxVjMEOwiAQRP-FsyFAYaUevfsNZHcBqRpISnsy_rtt0oMeZ96beYuA61LC2tMcpiguwojTb0fIz1R3EB9Y701yq8s8kdwVedAuby2m1_Vw_w4K9rKtUevEQDgiG2O9jQDOsht5cNpAJlR-iI637IHYKTgPWZnsAcgoz1l8vuESN58:1m5UVF:2d6bar9HqtK5NhnAjynnItzQ5NT3uT_b_pDJ2Yf370k', '2021-08-02 14:44:17.737815'),
-('ooxfz0zt8mgh3gogqgngu9ky7pxnkziw', '.eJxVjDsOwyAQBe9CHSEwLIaU6X0GtMsnOIlAMnYV5e6xJRdJ-2bmvZnHbS1-62nxc2RXJh27_I6E4ZnqQeID673x0Oq6zMQPhZ-086nF9Lqd7t9BwV722lCALGQQlLVyDiCNNlMWqJw0BiIKDUSgklVZx4SDMWHUaOOuD6iQfb4UDjhn:1m5zGI:YBDMnukJB5L849H1Wg0iXD1Iil0-BZ7f59xXB7VKFKo', '2021-08-03 23:34:54.213757'),
-('opr7g7j8vuhfdz1emqxmz4c6irk01iql', '.eJxVjMEOwiAQRP-FsyHQQhc8eu83ENjdStVAUtqT8d9tkx70Npn3Zt4ixG3NYWu8hJnEVWhx-e1SxCeXA9AjlnuVWMu6zEkeijxpk2Mlft1O9-8gx5b3NYMxRmOCwZHp_Z69RWsdcEQiVMyJBujZcqcia7Aandeeu54VmGkSny_cCDfk:1nHlVI:TvALQbh_2hTxo2aXWP8xGWonYYE48ZU6yL8TLzZ9PxQ', '2022-02-23 11:51:20.417896'),
-('smybrdby6m91fk0x4yb2jvi2x3ipllqj', '.eJxVjMEOwiAQRP-FsyHQQhc8eu83ENjdStVAUtqT8d9tkx70Npn3Zt4ixG3NYWu8hJnEVWhx-e1SxCeXA9AjlnuVWMu6zEkeijxpk2Mlft1O9-8gx5b3NYMxRmOCwZHp_Z69RWsdcEQiVMyJBujZcqcia7Aandeeu54VmGkSny_cCDfk:1nGmKJ:6stybZZ3mPY5h1ONkMFnIHjywjZI6_daIu2g0Q0dBqs', '2022-02-20 18:31:55.192607'),
-('w38my999zf8tfatkevvwnxsu6z00n1f6', '.eJxVjMEOwiAQRP-FsyFAYaUevfsNZHcBqRpISnsy_rtt0oMeZ96beYuA61LC2tMcpiguwojTb0fIz1R3EB9Y701yq8s8kdwVedAuby2m1_Vw_w4K9rKtUevEQDgiG2O9jQDOsht5cNpAJlR-iI637IHYKTgPWZnsAcgoz1l8vuESN58:1m5txk:wDjmcp9XsfgmVsbuQ0JIXBYlwg1bTCq0rGcJ9Tj5AVE', '2021-08-03 17:55:24.533640');
+-- Session rows omitted from repository dump for security.
 
 -- --------------------------------------------------------
 
@@ -457,9 +446,9 @@ CREATE TABLE IF NOT EXISTS `extendeduser` (
 --
 
 INSERT INTO `extendeduser` (`id`, `name`, `email`, `course_name`, `semester_name`, `user_id`, `user_role`, `image`, `student_id`) VALUES
-(7, 'Admin', 'admin@gmail.com', 'MCA', NULL, 1, 'Admin', NULL, NULL),
-(47, 'Sadia Islam', 'shoronsrs@gmail.com', 'Introduction to Computer', 'Spring 2021', 71, NULL, '/media/Sadia.jpg', '12'),
-(48, 'Biden', 'biden@biden.com', 'Data Structure', 'Spring 2020', 72, NULL, '/media/biden.jpg', '02');
+(7, 'Admin', 'admin@example.com', 'MCA', NULL, 1, 'Admin', NULL, NULL),
+(47, 'Sample Student', 'student1@example.com', 'Introduction to Computer', 'Spring 2021', 71, NULL, '/media/yasin.png', '12'),
+(48, 'Biden', 'biden@example.com', 'Data Structure', 'Spring 2020', 72, NULL, '/media/biden.jpg', '02');
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

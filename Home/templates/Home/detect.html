@@ -1,0 +1,355 @@
+{% extends 'Home/main.html' %}
+{% block title %}Live Recognition — {{ course.course_name }}{% endblock title %}
+
+{% block extra_head %}
+<style>
+  .camera-stage {
+    position: relative;
+    width: 100%;
+    background: #0f172a;
+    border-radius: 12px;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+  }
+  .camera-stage video,
+  .camera-stage canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .camera-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+    text-align: center;
+    padding: 24px;
+  }
+  .badge-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+  }
+</style>
+{% endblock extra_head %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+  <div>
+    <h4 class="font-weight-bold mb-0">
+      <i class="fas fa-video text-primary mr-2"></i>{{ course.course_name }}
+      {% if course.course_code %}<span class="badge badge-secondary ml-1">{{ course.course_code }}</span>{% endif %}
+    </h4>
+    <small class="text-muted">
+      Enrolled faces: <strong>{{ enrolled_count }}</strong> &middot;
+      Threshold &tau; = <strong>{{ threshold }}</strong> &middot;
+      Consensus: <strong>{{ required_frames }} frames</strong>
+    </small>
+  </div>
+  <div class="mt-2 mt-md-0">
+    <a href="{% url 'home' %}" class="btn btn-outline-secondary btn-sm mr-1">
+      <i class="fas fa-arrow-left mr-1"></i>Change Course
+    </a>
+    <a href="{% url 'report' %}?course_id={{ course.course_id }}" class="btn btn-success btn-sm">
+      <i class="fas fa-clipboard-check mr-1"></i>View Course Report
+    </a>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-8 mb-4">
+    <div class="card">
+      <div class="card-body p-3">
+        <div class="camera-stage mb-3">
+          <div id="camera-placeholder" class="camera-placeholder">
+            <i class="fas fa-camera fa-3x mb-3"></i>
+            <p class="mb-0">Click <strong>Start Camera</strong> to begin live face recognition.</p>
+          </div>
+          <video id="webcam-video" autoplay playsinline muted style="display:none;"></video>
+          <canvas id="overlay-canvas"></canvas>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center">
+          <div>
+            <button id="start-btn" class="btn btn-primary mr-2">
+              <i class="fas fa-play mr-1"></i>Start Camera
+            </button>
+            <button id="stop-btn" class="btn btn-danger mr-2" disabled>
+              <i class="fas fa-stop mr-1"></i>Stop Camera
+            </button>
+          </div>
+          <div class="mt-2 mt-sm-0 small text-muted">
+            <span id="status-badge" class="badge badge-secondary px-2 py-1">
+              <span class="badge-dot bg-light"></span>Idle
+            </span>
+            <span id="latency-label" class="ml-2"></span>
+          </div>
+        </div>
+        <div id="camera-error" class="alert alert-danger mt-3 mb-0 d-none"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4 mb-4">
+    <div class="card h-100">
+      <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+        <h6 class="font-weight-bold mb-0">
+          <i class="fas fa-check-circle text-success mr-1"></i>Marked Present Today
+        </h6>
+        <span id="marked-count" class="badge badge-primary">{{ today_records|length }}</span>
+      </div>
+      <div class="card-body p-0" style="max-height: 460px; overflow-y: auto;">
+        <div id="toast-area" class="p-2 d-none"></div>
+        <ul id="attendance-list" class="list-group list-group-flush">
+          {% for rec in today_records %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+              <div class="font-weight-bold">{{ rec.student.name }}</div>
+              <small class="text-muted">ID: {{ rec.student.student_id|default:rec.student_id }}</small>
+            </div>
+            <span class="badge badge-light border">{{ rec.time|date:"h:i:s A" }}</span>
+          </li>
+          {% empty %}
+          <li id="empty-row" class="list-group-item text-center text-muted py-4">
+            No students marked present yet today.
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden capture canvas + CSRF token -->
+<canvas id="capture-canvas" class="d-none"></canvas>
+<form class="d-none">{% csrf_token %}</form>
+{% endblock content %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+  const COURSE_ID = "{{ course.course_id }}";
+  const API_URL = "{% url 'api_recognize' %}";
+  const CSRF_TOKEN = document.querySelector('input[name="csrfmiddlewaretoken"]').value;
+  const SESSION_ID = "sess_" + Math.random().toString(36).slice(2) + "_" + Date.now();
+
+  const video = document.getElementById("webcam-video");
+  const overlay = document.getElementById("overlay-canvas");
+  const overlayCtx = overlay.getContext("2d");
+  const captureCanvas = document.getElementById("capture-canvas");
+  const captureCtx = captureCanvas.getContext("2d");
+  const placeholder = document.getElementById("camera-placeholder");
+  const startBtn = document.getElementById("start-btn");
+  const stopBtn = document.getElementById("stop-btn");
+  const statusBadge = document.getElementById("status-badge");
+  const latencyLabel = document.getElementById("latency-label");
+  const errorBox = document.getElementById("camera-error");
+  const attendanceList = document.getElementById("attendance-list");
+  const markedCount = document.getElementById("marked-count");
+  const toastArea = document.getElementById("toast-area");
+
+  let stream = null;
+  let running = false;
+  let inFlight = false;
+
+  function setStatus(text, variant) {
+    statusBadge.className = "badge badge-" + variant + " px-2 py-1";
+    statusBadge.innerHTML = '<span class="badge-dot bg-light"></span>' + text;
+  }
+
+  function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.classList.remove("d-none");
+  }
+
+  function clearError() {
+    errorBox.classList.add("d-none");
+    errorBox.textContent = "";
+  }
+
+  function renderAttendanceList(records) {
+    markedCount.textContent = String(records.length);
+    if (!records.length) {
+      attendanceList.innerHTML = '<li class="list-group-item text-center text-muted py-4">No students marked present yet today.</li>';
+      return;
+    }
+    attendanceList.innerHTML = records.map(r => (
+      '<li class="list-group-item d-flex justify-content-between align-items-center">' +
+        '<div>' +
+          '<div class="font-weight-bold">' + escapeHtml(r.name) + '</div>' +
+          '<small class="text-muted">ID: ' + escapeHtml(r.student_code) + '</small>' +
+        '</div>' +
+        '<span class="badge badge-light border">' + escapeHtml(r.time) + '</span>' +
+      '</li>'
+    )).join("");
+  }
+
+  function showToast(newlyMarked) {
+    if (!newlyMarked || !newlyMarked.length) return;
+    const names = newlyMarked.map(x => x.name).join(", ");
+    toastArea.innerHTML =
+      '<div class="alert alert-success py-2 px-3 mb-0 small">' +
+        '<i class="fas fa-check-circle mr-1"></i>Attendance recorded for <strong>' + escapeHtml(names) + '</strong>' +
+      '</div>';
+    toastArea.classList.remove("d-none");
+    setTimeout(() => toastArea.classList.add("d-none"), 4000);
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function drawOverlay(matches, srcW, srcH) {
+    const rect = overlay.getBoundingClientRect();
+    overlay.width = rect.width;
+    overlay.height = rect.height;
+    overlayCtx.clearRect(0, 0, overlay.width, overlay.height);
+    if (!matches || !matches.length || !srcW || !srcH) return;
+
+    // Account for object-fit: contain letterboxing
+    const scale = Math.min(overlay.width / srcW, overlay.height / srcH);
+    const offsetX = (overlay.width - srcW * scale) / 2;
+    const offsetY = (overlay.height - srcH * scale) / 2;
+
+    matches.forEach(m => {
+      const left = offsetX + m.box.left * scale;
+      const top = offsetY + m.box.top * scale;
+      const boxW = (m.box.right - m.box.left) * scale;
+      const boxH = (m.box.bottom - m.box.top) * scale;
+
+      const color = m.is_known ? "#16a34a" : "#dc2626";
+      overlayCtx.strokeStyle = color;
+      overlayCtx.lineWidth = 3;
+      overlayCtx.strokeRect(left, top, boxW, boxH);
+
+      let tag;
+      if (m.is_known) {
+        const suffix = m.already_marked
+          ? "PRESENT"
+          : (m.streak + "/" + m.required_frames);
+        tag = m.name.toUpperCase() + " (" + m.distance.toFixed(2) + ") " + suffix;
+      } else {
+        tag = "UNKNOWN (" + m.distance.toFixed(2) + ")";
+      }
+
+      overlayCtx.font = "600 13px Inter, sans-serif";
+      const textW = overlayCtx.measureText(tag).width + 14;
+      const labelH = 26;
+      const labelY = Math.max(0, top - labelH);
+
+      overlayCtx.fillStyle = color;
+      overlayCtx.fillRect(left, labelY, Math.max(boxW, textW), labelH);
+      overlayCtx.fillStyle = "#ffffff";
+      overlayCtx.fillText(tag, left + 7, labelY + 17);
+    });
+  }
+
+  async function processLoop() {
+    if (!running) return;
+    if (inFlight || video.readyState < 2) {
+      setTimeout(processLoop, 80);
+      return;
+    }
+
+    inFlight = true;
+    try {
+      const targetW = 640;
+      const ratio = video.videoHeight / Math.max(1, video.videoWidth);
+      const targetH = Math.round(targetW * ratio);
+      captureCanvas.width = targetW;
+      captureCanvas.height = targetH;
+      captureCtx.drawImage(video, 0, 0, targetW, targetH);
+      const dataUrl = captureCanvas.toDataURL("image/jpeg", 0.82);
+
+      const resp = await fetch(API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": CSRF_TOKEN
+        },
+        body: JSON.stringify({
+          course_id: COURSE_ID,
+          session_id: SESSION_ID,
+          image: dataUrl
+        })
+      });
+
+      const data = await resp.json();
+      if (!resp.ok) {
+        showError(data.error || "Recognition API error.");
+      } else {
+        clearError();
+        drawOverlay(data.matches, data.frame_width, data.frame_height);
+        renderAttendanceList(data.marked_today || []);
+        showToast(data.newly_marked);
+        latencyLabel.textContent = "Server inference: " + data.latency_ms + " ms";
+      }
+    } catch (err) {
+      showError("Network error while sending frame: " + err.message);
+    } finally {
+      inFlight = false;
+      if (running) {
+        setTimeout(processLoop, 120);
+      }
+    }
+  }
+
+  async function startCamera() {
+    clearError();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showError("Your browser does not support webcam capture (getUserMedia).");
+      return;
+    }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" },
+        audio: false
+      });
+      video.srcObject = stream;
+      video.style.display = "block";
+      placeholder.style.display = "none";
+      running = true;
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      setStatus("Live Recognition Active", "success");
+      processLoop();
+    } catch (err) {
+      showError("Camera permission denied or unavailable: " + err.message);
+      setStatus("Camera Error", "danger");
+    }
+  }
+
+  function stopCamera() {
+    running = false;
+    if (stream) {
+      stream.getTracks().forEach(t => t.stop());
+      stream = null;
+    }
+    video.srcObject = null;
+    video.style.display = "none";
+    placeholder.style.display = "flex";
+    overlayCtx.clearRect(0, 0, overlay.width, overlay.height);
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    latencyLabel.textContent = "";
+    setStatus("Stopped", "secondary");
+  }
+
+  startBtn.addEventListener("click", startCamera);
+  stopBtn.addEventListener("click", stopCamera);
+  window.addEventListener("beforeunload", stopCamera);
+
+  // Auto-start camera when arriving on /detect/
+  startCamera();
+})();
+</script>
+{% endblock extra_scripts %}

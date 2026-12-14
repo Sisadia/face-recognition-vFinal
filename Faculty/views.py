@@ -1,43 +1,61 @@
 from django.contrib import messages
-from django.contrib.auth.models import User
-from django.shortcuts import render, redirect
+from django.shortcuts import get_object_or_404, redirect, render
+
 from Accounts.models import ExtendedUser
+from Accounts.views import base_template
 from Course.models import Course_m
 from Faculty.models import Faculty
 
 
-# For Deciding BaseTemplate For Page.
-def base_template(request):
-    UserRole = ExtendedUser.objects.filter(user_id = request.user.id).values('user_role')
-    if UserRole[0]['user_role'] == 'Faculty':
-        BaseTemplate = 'faculty_panel.html'
-    elif UserRole[0]['user_role'] == 'Admin':
-        BaseTemplate = 'admin_panel.html'
-    return BaseTemplate
-
-#For Allocating Subject To Respected Faculty
 def allocate_subject(request):
-    if request.user.is_active:
-        CourseData = Course_m.objects.all()
-        UserData = ExtendedUser.objects.all()
-        # FacultyData = Faculty.objects.all()
-        BaseTemplate = base_template(request)
-        context = {'CourseData' : CourseData,'UserData' : UserData,  'BaseTemplate' : BaseTemplate}
+    """Allocate a course and semester to a faculty member."""
+    if not (request.user.is_authenticated and request.user.is_active):
+        return redirect("login")
 
-        if request.method == 'POST':
-            if request.POST.get('course_name') is not None and request.POST.get('faculty_name') is not None and request.POST.get('semester_name') is not None:
-                course_name = request.POST.get('course_name')
-                faculty_name = request.POST.get('faculty_name')
-                semester_name = request.POST.get('semester_name')
-                FacultyRecord = Faculty(course_name=course_name, semester_name=semester_name,faculty_name=faculty_name)
-                FacultyRecord.save()
-                messages.success(request, "Subject Allocated To Faculty Successfully!!")
-                return render(request, "faculty_mgmt.html", context)
-            else:
-                messages.error(request, "Please Select Proper options From Dropdown!!")
-                return render(request, "faculty_mgmt.html", context)
+    if request.method == "POST":
+        course_id = (request.POST.get("course_id") or "").strip()
+        course_name = (request.POST.get("course_name") or "").strip()
+        faculty_name = (request.POST.get("faculty_name") or "").strip()
+        semester_name = (request.POST.get("semester_name") or "").strip()
+
+        if not course_name and course_id.isdigit():
+            course = Course_m.objects.filter(course_id=int(course_id)).first()
+            if course is not None:
+                course_name = course.course_name
+
+        if not (course_name and faculty_name and semester_name):
+            messages.error(request, "Please select a course and fill in all fields.")
+        elif Faculty.objects.filter(
+            faculty_name__iexact=faculty_name,
+            course_name=course_name,
+            semester_name__iexact=semester_name,
+        ).exists():
+            messages.warning(
+                request,
+                f"'{faculty_name}' is already allocated to '{course_name}' ({semester_name}).",
+            )
         else:
-            BaseTemplate = base_template(request)
-            return render(request, "faculty_mgmt.html", context)
-    else:
-        return redirect("/")
+            Faculty.objects.create(
+                course_name=course_name,
+                semester_name=semester_name,
+                faculty_name=faculty_name,
+            )
+            messages.success(request, "Subject allocated to faculty successfully!")
+
+    context = {
+        "CourseData": Course_m.objects.all().order_by("course_name"),
+        "UserData": ExtendedUser.objects.all(),
+        "FacultyData": Faculty.objects.all().order_by("-id"),
+        "BaseTemplate": base_template(request),
+    }
+    return render(request, "faculty_mgmt.html", context)
+
+
+def delete_faculty(request, id):
+    if not (request.user.is_authenticated and request.user.is_active):
+        return redirect("login")
+
+    record = get_object_or_404(Faculty, id=id)
+    record.delete()
+    messages.success(request, "Faculty allocation removed.")
+    return redirect("faculty:add")

@@ -1,116 +1,103 @@
-from django.shortcuts import render, redirect
-from Course.models import Course_m
-from Accounts.models import ExtendedUser
 from django.contrib import messages
-from django.contrib.auth.models import User
+from django.db import IntegrityError
+from django.shortcuts import get_object_or_404, redirect, render
 
-# For Deciding BaseTemplate For Page.
-def base_template(request):
-    UserRole = ExtendedUser.objects.filter(user_id = request.user.id).values('user_role')
-    if UserRole[0]['user_role'] == 'Faculty':
-        BaseTemplate = 'faculty_panel.html'
-    elif UserRole[0]['user_role'] == 'Admin':
-        BaseTemplate = 'admin_panel.html'
-    return BaseTemplate
+from Accounts.models import ExtendedUser
+from Accounts.views import base_template
+from Course.models import Course_m
 
 
-#Insert Particular Course In The Database
 def add_course(request):
-    if request.user.is_active:
-        UserData = ExtendedUser.objects.all()
-        CourseData = Course_m.objects.all().order_by('-course_id')
-        BaseTemplate = base_template(request)
-        context = {'UserData' : UserData, 'CourseData' : CourseData, 'BaseTemplate' : BaseTemplate}
-        if request.method == 'POST':
-            if request.POST.get('course_name') != "":
-                try:
-                    course = Course_m.objects.get(course_name=request.POST.get('course_name'))
-                    messages.error(request, "Course Already Declared!!")
-                    return render(request, "course_mgmt.html", context)
-                except:
-                    try:
-                        course_name = request.POST.get('course_name')
-                        course_code = request.POST.get('course_code')
-                        semester_name = request.POST.get('semester_name')
-                        faculty_id = request.POST.get('faculty_id')
-                        CourseRecord = Course_m(course_name=course_name,course_code=course_code,semester_name=semester_name, faculty_id=faculty_id)
-                        CourseRecord.save()
-                        messages.success(request, "Course Inserted Successfully!!")
-                        return render(request, "course_mgmt.html", context)
-                    except:
-                        course_name = request.POST.get('course_name')
-                        CourseRecord = Course_m(course_name=course_name)
-                        CourseRecord.save()
-                        messages.success(request, "Course Inserted Successfully!!")
-                        return render(request, "course_mgmt.html", context)
-            else:
-                messages.error(request, "Please Fill Required Fields!!")
-                return render(request, "course_mgmt.html", context)
-        else:
-            return render(request, "course_mgmt.html", context = {'UserData' : UserData, 'CourseData' : CourseData, 'BaseTemplate' : BaseTemplate})
-    else:
-        return redirect("/")
+    """Insert a new course into the database."""
+    if not (request.user.is_authenticated and request.user.is_active):
+        return redirect("login")
+
+    user_data = ExtendedUser.objects.all()
+    course_data = Course_m.objects.all().order_by("-course_id")
+    context = {
+        "UserData": user_data,
+        "CourseData": course_data,
+        "BaseTemplate": base_template(request),
+    }
+
+    if request.method == "POST":
+        course_name = (request.POST.get("course_name") or "").strip()
+        course_code = (request.POST.get("course_code") or "").strip() or None
+        semester_name = (request.POST.get("semester_name") or "").strip() or None
+
+        if not course_name:
+            messages.error(request, "Please Fill Required Fields!!")
+            return render(request, "course_mgmt.html", context)
+
+        if Course_m.objects.filter(course_name=course_name).exists():
+            messages.error(request, "Course Already Declared!!")
+            return render(request, "course_mgmt.html", context)
+
+        try:
+            Course_m.objects.create(
+                course_name=course_name,
+                course_code=course_code,
+                semester_name=semester_name,
+            )
+            messages.success(request, "Course Inserted Successfully!!")
+        except IntegrityError:
+            messages.error(request, "Course Name or Code Already Exists!!")
+
+    return render(request, "course_mgmt.html", context)
 
 
-#Update Particular Course From The Database
 def update_course(request, id):
-    if request.user.is_active:
-        if request.method == 'POST':
-            # director_names = User.objects.all
-            course_data = Course_m.objects.all().order_by('-course_id')
-            if id is not None :
-                if request.POST.get('course_name') != "" and request.POST.get('faculty_id') is not None:
-                    try:
-                        course = Course_m.objects.get(course_name=request.POST.get('course_name'))
-                        messages.error(request, "Course Already Declared!!")
-                        return redirect("/course/add")
-                    except:
-                        course_name = request.POST.get('course_name')
-                        course_code = request.POST.get('course_code')
-                        semester_name = request.POST.get('semester_name')
-                        faculty_id = request.POST.get('faculty_id')
-                        CourseRecord = Course_m(course_name=course_name,course_code=course_code,semester_name=semester_name, faculty_id=faculty_id)
-                        CourseRecord.save()
-                        messages.success(request, "Course Updated Successfully!!")
-                        return redirect("/course/add")
-                else:
-                    messages.error(request, "Please Fill Required Fields!!")
-                    return redirect("/course/add")
-            else :
-                messages.error("No Record Found For Selected Course Id!!")
-                return redirect("/course/add")
-        else:
+    """Update an existing course record."""
+    if not (request.user.is_authenticated and request.user.is_active):
+        return redirect("login")
+
+    if request.method == "POST":
+        course = get_object_or_404(Course_m, course_id=id)
+        course_name = (request.POST.get("course_name") or "").strip()
+        course_code = (request.POST.get("course_code") or "").strip() or None
+        semester_name = (request.POST.get("semester_name") or "").strip() or None
+
+        if not course_name:
+            messages.error(request, "Please Fill Required Fields!!")
             return redirect("/course/add")
-    else:
-        return redirect("/")
+
+        if Course_m.objects.filter(course_name=course_name).exclude(course_id=id).exists():
+            messages.error(request, "Course Already Declared!!")
+            return redirect("/course/add")
+
+        course.course_name = course_name
+        course.course_code = course_code
+        course.semester_name = semester_name
+        try:
+            course.save()
+            messages.success(request, "Course Updated Successfully!!")
+        except IntegrityError:
+            messages.error(request, "Course Code Already Exists!!")
+
+    return redirect("/course/add")
 
 
-#Delete Particular Course From The Database
 def delete_course(request, id):
-    if request.user.is_active:
-        if id is not None :
-                CourseSearch = Course_m.objects.filter(course_id = id)
-                CourseSearch.delete()
-                messages.success(request, "Course Deleted Successfully!!")
-                return redirect("/course/add")
-        else :
-            messages.error("No Record Found For Selected Course Id!!")
-            return redirect("/course/add")
-    else:
-        return redirect("/")
+    if not (request.user.is_authenticated and request.user.is_active):
+        return redirect("login")
+
+    Course_m.objects.filter(course_id=id).delete()
+    messages.success(request, "Course Deleted Successfully!!")
+    return redirect("/course/add")
 
 
-#Search Particular Course From The Database
 def search_course(request, id):
-    if request.user.is_active:
-        UserData = ExtendedUser.objects.all()
-        CourseData = Course_m.objects.all().order_by('-course_id')
-        BaseTemplate = base_template(request)
-        if id is not None :
-            CourseSearch = Course_m.objects.get(course_id = id)
-            return render(request, "course_mgmt.html", context = {'UserData' : UserData, 'CourseData' : CourseData, 'CourseSearch' : CourseSearch, 'BaseTemplate' : BaseTemplate})
-        else :
-            messages.error(request, "No Record Found For Selected Course Id!!")
-            return redirect("/course/add")
-    else:
-        return redirect("/")
+    if not (request.user.is_authenticated and request.user.is_active):
+        return redirect("login")
+
+    course = get_object_or_404(Course_m, course_id=id)
+    return render(
+        request,
+        "course_mgmt.html",
+        {
+            "UserData": ExtendedUser.objects.all(),
+            "CourseData": Course_m.objects.all().order_by("-course_id"),
+            "CourseSearch": course,
+            "BaseTemplate": base_template(request),
+        },
+    )

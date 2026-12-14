@@ -1,150 +1,86 @@
 {% extends BaseTemplate %}
-{% load static %}
+{% block title %}Faculty Management{% endblock title %}
+{% block header %}Faculty Management{% endblock header %}
 
-<!DOCTYPE html>
-<html>
-<head>
+{% block content %}
+<div class="row">
+  <div class="col-lg-4 mb-4">
+    <div class="card card-primary">
+      <div class="card-header">
+        <h3 class="card-title font-weight-bold">Allocate Course to Faculty</h3>
+      </div>
+      <form id="faculty_mgmt" method="post">
+        {% csrf_token %}
+        <div class="card-body">
+          <div class="form-group">
+            <label for="course_id">Course <span class="text-danger">*</span></label>
+            <select class="form-control" name="course_id" id="course_id" required>
+              <option value="" disabled selected>-- Select Course --</option>
+              {% for data in CourseData %}
+              <option value="{{ data.course_id }}">{{ data.course_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
 
-    <title></title>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title%}Faculty Management {% endblock title %}</title>
+          <div class="form-group">
+            <label for="faculty_name">Faculty Name <span class="text-danger">*</span></label>
+            <input type="text" name="faculty_name" class="form-control" id="faculty_name" placeholder="e.g. Dr. Hasan" required>
+          </div>
 
-    <!-- Google Font: Source Sans Pro -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="{% static 'plugins/fontawesome-free/css/all.min.css' %}">
-    <!-- Ionicons -->
-    <link rel="stylesheet" href="https://code.ionicframework.com/ionicons/2.0.1/css/ionicons.min.css">
-    <!-- Tempusdominus Bootstrap 4 -->
-    <link rel="stylesheet" href="{% static 'plugins/tempusdominus-bootstrap-4/css/tempusdominus-bootstrap-4.min.css' %}">
-    <!-- iCheck -->
-    <link rel="stylesheet" href="{% static 'plugins/icheck-bootstrap/icheck-bootstrap.min.css' %}">
-    <!-- JQVMap -->
-    <link rel="stylesheet" href="{% static 'plugins/jqvmap/jqvmap.min.css' %}">
-    <!-- Theme style -->
-    <link rel="stylesheet" href="{% static 'dist/css/adminlte.min.css' %}">
-    <!-- overlayScrollbars -->
-    <link rel="stylesheet" href="{% static 'plugins/overlayScrollbars/css/OverlayScrollbars.min.css' %}">
-    <!-- Daterange picker -->
-    <link rel="stylesheet" href="{% static 'plugins/daterangepicker/daterangepicker.css' %}">
-    <!-- summernote -->
-    <link rel="stylesheet" href="{% static 'plugins/summernote/summernote-bs4.min.css' %}">
-</head>
-
-<body class="hold-transition sidebar-mini layout-fixed">
-<div class="wrapper">
-
-    <!-- Preloader -->
-    <div class="preloader flex-column justify-content-center align-items-center">
-        <img class="animation__shake" src="{% static 'dist/img/cpi_logo.png' %}" alt="SRMS LOGO" height="60" width="60">
-    </div>
-    </head>
-
-    <body>
-    <!-- Page header -->
-    {% block header %} Faculty Management{% endblock header %}
-
-    {% block content %}
-    <!-- Form Coding -->
-    <div class="card card-primary" style="width:43%; margin: 4% 30% 0% 30%">
-        <!-- Card Header -->
-        <div class="card-header">
-            <h3 class="card-title" style="font-weight: bold; font-family: sans-serif; height: 13px;">
-
-            </h3>
+          <div class="form-group mb-0">
+            <label for="semester_name">Semester <span class="text-danger">*</span></label>
+            <input type="text" name="semester_name" class="form-control" id="semester_name" placeholder="e.g. Fall2026" required>
+          </div>
         </div>
-        <!-- /.card-header -->
 
-        {% if messages %}
-        {% for message in messages %}
-        <div class="alert alert-warning alert-dismissible fade show" role="alert">
-            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-            </button>
-            {{ message }}
+        <div class="card-footer">
+          <button type="submit" class="btn btn-primary btn-block">
+            <i class="fas fa-plus mr-1"></i>Allocate Subject
+          </button>
         </div>
-        {% endfor %}
-        {% endif %}
-
-        <!-- form start -->
-        <form id="faculty_mgmt"  method="post">
-            {% csrf_token %}
-            <div class="card-body">
-
-                <div class="form-group">
-                    <select class="form-control" name="course_id">
-                        <option disabled value="0" selected>--Select Course--</option>
-                        {% for data in CourseData %}
-                            <option value="{{ data.course_id }}">{{ data.course_name }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label for="faculty_name">Faculty Name</label>
-                    <div class="input-group-prepend">
-                        <input type="text" name="faculty_name" class="form-control " id="faculty_name" placeholder="Mr. John" aria-describedby="faculty_name">
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label for="semester_name">Semester</label>
-                    <div class="input-group-prepend">
-                        <input type="text" name="semester_name" class="form-control " id="semester_name" placeholder="Autumn 2022" aria-describedby="semester_name">
-                    </div>
-                </div>
-
-            </div>
-
-            <!-- /.card-body -->
-            <div class="card-footer">
-                <center>
-                    <button type="submit" class="btn btn-primary">
-                        <i class="fas fa-plus"></i> Allocate Subject
-                    </button>
-                </center>
-            </div>
-        </form>
+      </form>
     </div>
+  </div>
 
-    {% endblock content %}
-
-
-
-    <!-- jQuery -->
-    <script src="{% static 'plugins/jquery/jquery.min.js' %}"></script>
-    <!-- jQuery UI 1.11.4 -->
-    <script src="{% static 'plugins/jquery-ui/jquery-ui.min.js' %}"></script>
-    <!-- Resolve conflict in jQuery UI tooltip with Bootstrap tooltip -->
-    <script>
-  $.widget.bridge('uibutton', $.ui.button)
-</script>
-    <!-- Bootstrap 4 -->
-    <script src="{% static 'plugins/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
-    <!-- ChartJS -->
-    <script src="{% static 'plugins/chart.js/Chart.min.js' %}"></script>
-    <!-- Sparkline -->
-    <script src="{% static 'plugins/sparklines/sparkline.js' %}"></script>
-    <!-- JQVMap -->
-    <script src="{% static 'plugins/jqvmap/jquery.vmap.min.js' %}"></script>
-    <script src="{% static 'plugins/jqvmap/maps/jquery.vmap.usa.js' %}"></script>
-    <!-- jQuery Knob Chart -->
-    <script src="{% static 'plugins/jquery-knob/jquery.knob.min.js' %}"></script>
-    <!-- daterangepicker -->
-    <script src="{% static 'plugins/moment/moment.min.js' %}"></script>
-    <script src="{% static 'plugins/daterangepicker/daterangepicker.js' %}"></script>
-    <!-- Tempusdominus Bootstrap 4 -->
-    <script src="{% static 'plugins/tempusdominus-bootstrap-4/js/tempusdominus-bootstrap-4.min.js' %}"></script>
-    <!-- Summernote -->
-    <script src="{% static 'plugins/summernote/summernote-bs4.min.js' %}"></script>
-    <!-- overlayScrollbars -->
-    <script src="{% static 'plugins/overlayScrollbars/js/jquery.overlayScrollbars.min.js' %}"></script>
-    <!-- AdminLTE App -->
-    <script src="{% static 'dist/js/adminlte.js' %}"></script>
-    <!-- AdminLTE for demo purposes -->
-    <script src="{% static 'dist/js/demo.js' %}"></script>
-    <!-- AdminLTE dashboard demo (This is only for demo purposes) -->
-    <script src="{% static 'dist/js/pages/dashboard.js' %}"></script>
-    </body>
-</html>
+  <div class="col-lg-8 mb-4">
+    <div class="card">
+      <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+        <h3 class="card-title font-weight-bold mb-0">Faculty Allocations</h3>
+        <span class="badge badge-warning">{{ FacultyData|length }}</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead class="thead-light">
+              <tr>
+                <th>Faculty Name</th>
+                <th>Course</th>
+                <th>Semester</th>
+                <th class="text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for f in FacultyData %}
+              <tr>
+                <td class="font-weight-medium">{{ f.faculty_name }}</td>
+                <td>{{ f.course_name|default:"—" }}</td>
+                <td>{{ f.semester_name }}</td>
+                <td class="text-right">
+                  <a href="{% url 'faculty:delete' f.id %}" class="btn btn-xs btn-outline-danger" title="Delete" onclick="return confirm('Remove allocation for {{ f.faculty_name|escapejs }}?');">
+                    <i class="fas fa-trash"></i>
+                  </a>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="text-center text-muted py-4">No faculty allocations yet.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock content %}

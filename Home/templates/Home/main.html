@@ -1,98 +1,90 @@
+{% load static %}
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-	<title>AMS | Home</title>
-	<meta charset="UTF-8">
-	<style>
-		.messages{
-			background-color:#ff0020;
-			color: #fff;
-			padding: 10px;
-			margin-top: 10px;
-			border-radius:40px;
-			text-align:center;
-		}
-		#success
-		{
-			background-color:green;
-		}
-		#logo
-		{
-			color:#fddc5c;
-		}
-		body
-		{
-			background-color: #ebeff5;
-		}
-		#total-students
-		{
-			background-color: #4cb4c7;
-		}
-		#present-students
-		{
-			background-color: #efc5b5;
-		}
-		#absent-students
-		{
-			background-color: #7CD1C0;
-		}
-		.files input {
-		    outline: 2px dashed #92b0b3;
-		    outline-offset: -10px;
-		    -webkit-transition: outline-offset .15s ease-in-out, background-color .15s linear;
-		    transition: outline-offset .15s ease-in-out, background-color .15s linear;
-		    padding: 120px 0px 85px 35%;
-		    text-align: center !important;
-		    margin: 0;
-		    height:250px;
-		    width: 100% !important;
-		}
-		.files input:focus{     outline: 2px dashed #92b0b3;  outline-offset: -10px;
-		    -webkit-transition: outline-offset .15s ease-in-out, background-color .15s linear;
-		    transition: outline-offset .15s ease-in-out, background-color .15s linear; border:1px solid #92b0b3;
-		 }
-		.files{ position:relative}
-		.files:after {  pointer-events: none;
-		    position: absolute;
-		    top: 60px;
-		    left: 0;
-		    width: 50px;
-		    right: 0;
-		    height: 56px;
-		    content: "";
-		    background-image: url(https://image.flaticon.com/icons/png/128/109/109612.png);
-		    display: block;
-		    margin: 0 auto;
-		    background-size: 100%;
-		    background-repeat: no-repeat;
-		}
-		.color input{ background-color:#f1f1f1;}
-		.files:before {
-		    position: absolute;
-		    bottom: 10px;
-		    left: 0;  pointer-events: none;
-		    width: 100%;
-		    right: 0;
-		    height: 57px;
-		    content: " or drag it here. ";
-		    display: block;
-		    margin: 0 auto;
-		    color: #2ea591;
-		    font-weight: 600;
-		    text-transform: capitalize;
-		    text-align: center;
-		}
-	</style>
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-	<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FaceAMS | {% block title %}Attendance System{% endblock title %}</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="{% static 'plugins/fontawesome-free/css/all.min.css' %}">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f4f6f9;
+      color: #1f2937;
+    }
+    .navbar-brand { font-weight: 700; letter-spacing: -0.02em; }
+    .card { border: none; border-radius: 12px; box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06); }
+    .btn { border-radius: 8px; font-weight: 500; }
+    .stat-pill {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 14px 18px;
+      box-shadow: 0 1px 6px rgba(15, 23, 42, 0.05);
+    }
+  </style>
+  {% block extra_head %}{% endblock extra_head %}
 </head>
 <body>
-	<hr>
-	{% block content %}
-	{% endblock %}
-    <hr>
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <div class="container">
+      <a class="navbar-brand" href="{% url 'home' %}">
+        <i class="fas fa-user-check text-info mr-2"></i>FaceAMS
+      </a>
+      <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#mainNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav mr-auto">
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'home' %}"><i class="fas fa-camera mr-1"></i>Take Attendance</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'report' %}"><i class="fas fa-clipboard-list mr-1"></i>Reports</a>
+          </li>
+        </ul>
+        <ul class="navbar-nav ml-auto">
+          {% if request.user.is_authenticated %}
+          <li class="nav-item mr-2">
+            <a class="btn btn-sm btn-info" href="{% url 'homepage' %}">
+              <i class="fas fa-tachometer-alt mr-1"></i>Admin Dashboard
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="btn btn-sm btn-outline-light" href="{% url 'accounts:logout' %}">
+              <i class="fas fa-sign-out-alt mr-1"></i>Logout
+            </a>
+          </li>
+          {% else %}
+          <li class="nav-item">
+            <a class="btn btn-sm btn-info" href="{% url 'login' %}">
+              <i class="fas fa-sign-in-alt mr-1"></i>Admin Login
+            </a>
+          </li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4">
+    {% if messages %}
+      {% for message in messages %}
+      <div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags %}{{ message.tags }}{% else %}info{% endif %} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      {% endfor %}
+    {% endif %}
+
+    {% block content %}{% endblock content %}
+  </main>
+
+  <script src="{% static 'plugins/jquery/jquery.min.js' %}"></script>
+  <script src="{% static 'plugins/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+  {% block extra_scripts %}{% endblock extra_scripts %}
 </body>
-<script src="https://code.jquery.com/jquery-3.4.1.slim.min.js" integrity="sha384-J6qa4849blE2+poT4WnyKhv5vZF5SrPo0iEjwBvKU7imGFAV0wwj1yYfoRSJoZ+n" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.0/dist/umd/popper.min.js" integrity="sha384-Q6E9RHvbIyZFJoft+2mJbHaEWldlvI9IOYy5n3zV9zzTtmI3UksdQRVvoxMfooAo" crossorigin="anonymous"></script>
-<script src="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/js/bootstrap.min.js" integrity="sha384-wfSDF2E50Y2D1uUdj0O3uMBJnjuUD4Ih7YwaYd1iqfktj0Uod8GCExl3Og8ifwB6" crossorigin="anonymous"></script>
 </html>

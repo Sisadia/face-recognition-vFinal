@@ -1,136 +1,86 @@
 {% extends BaseTemplate %}
-{% load static %}
+{% block title %}Course Management{% endblock title %}
+{% block header %}Course Management{% endblock header %}
 
-<!DOCTYPE html>
-<!--suppress ProblematicWhitespace -->
-<html>`
-<head>
-    <title></title>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title%} Course Management {% endblock title %}</title>
-
-    <!-- Google Font: Source Sans Pro -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="{% static 'plugins/fontawesome-free/css/all.min.css' %}">
-    <!-- Ionicons -->
-    <link rel="stylesheet" href="https://code.ionicframework.com/ionicons/2.0.1/css/ionicons.min.css">
-    <!-- Tempusdominus Bootstrap 4 -->
-    <link rel="stylesheet" href="{% static 'plugins/tempusdominus-bootstrap-4/css/tempusdominus-bootstrap-4.min.css' %}">
-    <!-- iCheck -->
-    <link rel="stylesheet" href="{% static 'plugins/icheck-bootstrap/icheck-bootstrap.min.css' %}">
-    <!-- JQVMap -->
-    <link rel="stylesheet" href="{% static 'plugins/jqvmap/jqvmap.min.css' %}">
-    <!-- Theme style -->
-    <link rel="stylesheet" href="{% static 'dist/css/adminlte.min.css' %}">
-    <!-- overlayScrollbars -->
-    <link rel="stylesheet" href="{% static 'plugins/overlayScrollbars/css/OverlayScrollbars.min.css' %}">
-    <!-- Daterange picker -->
-    <link rel="stylesheet" href="{% static 'plugins/daterangepicker/daterangepicker.css' %}">
-    <!-- summernote -->
-    <link rel="stylesheet" href="{% static 'plugins/summernote/summernote-bs4.min.css' %}">
-</head>
-
-<body class="hold-transition sidebar-mini layout-fixed">
-<div class="wrapper">
-
-    <!-- Page header -->
-    {% block header %} Course Management {% endblock header %}
-
-    {% block content %}
-    <!-- Form Coding -->
-    <div class="card card-primary" style="width:40%; margin: 4% 30% 0% 30%">
-        <!-- Card Header -->
-        <div class="card-header">
-            <h3 class="card-title" style="font-weight: bold; font-family: sans-serif; height: 13px;">
-
-            </h3>
+{% block content %}
+<div class="row">
+  <div class="col-lg-4 mb-4">
+    <div class="card card-primary">
+      <div class="card-header">
+        <h3 class="card-title font-weight-bold">
+          {% if CourseSearch %}Edit Course{% else %}Add New Course{% endif %}
+        </h3>
+      </div>
+      <form id="course_mgmt" method="post" action="{% if CourseSearch %}{% url 'course:update/' CourseSearch.course_id %}{% else %}{% url 'course:add' %}{% endif %}">
+        {% csrf_token %}
+        <div class="card-body">
+          <div class="form-group">
+            <label for="course_name">Course Name <span class="text-danger">*</span></label>
+            <input type="text" name="course_name" class="form-control" id="course_name" placeholder="e.g. Machine Learning" value="{{ CourseSearch.course_name|default:'' }}" required>
+          </div>
+          <div class="form-group">
+            <label for="course_code">Course Code</label>
+            <input type="text" name="course_code" class="form-control" id="course_code" placeholder="e.g. CSE401" value="{{ CourseSearch.course_code|default:'' }}">
+          </div>
+          <div class="form-group mb-0">
+            <label for="semester_name">Semester</label>
+            <input type="text" name="semester_name" class="form-control" id="semester_name" placeholder="e.g. Fall2026" value="{{ CourseSearch.semester_name|default:'' }}">
+          </div>
         </div>
-        <!-- /.card-header -->
-
-        {% if messages %}
-        {% for message in messages %}
-        <div class="alert alert-warning alert-dismissible fade show" role="alert">
-            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-            </button>
-            {{ message }}
+        <div class="card-footer d-flex justify-content-between">
+          {% if CourseSearch %}
+            <a href="{% url 'course:add' %}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-info"><i class="fas fa-save mr-1"></i>Update Course</button>
+          {% else %}
+            <button type="submit" class="btn btn-primary btn-block"><i class="fas fa-plus mr-1"></i>Add Course</button>
+          {% endif %}
         </div>
-        {% endfor %}
-        {% endif %}
-
-        <!-- form start -->
-        <form class="form_course" id="course_mgmt" method="post">
-            {% csrf_token %}
-            <div class="card-body">
-
-                <div class="form-group">
-                    <label for="course_name">Enter Course Name</label>
-                    <div class="input-group-prepend">
-                        <input type="text" name="course_name" class="form-control " id="course_name" placeholder="Data Structure" value="{{CourseSearch.course_name}}" aria-describedby="course_name">
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label for="course_code">Enter Course Code</label>
-                    <div class="input-group-prepend">
-                        <input type="text" name="course_code" class="form-control " id="course_code" placeholder="CSE101" value="{{CourseSearch.course_code}}" aria-describedby="course_code">
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label for="semester_name">Enter Semester</label>
-                    <div class="input-group-prepend">
-                        <input type="text" name="semester_name" class="form-control " id="semester_name" placeholder="Spring2020" value="{{CourseSearch.semester_name}}" aria-describedby="semester_name">
-                    </div>
-                </div>
-
-            <div class="card-footer">
-                <center>
-                    <button type="submit" class="btn btn-primary" id="submit" name="add" value="add">
-                        <i class="fas fa-plus"></i> Add
-                    </button>
-                </center>
-            </div>
-        </form>
+      </form>
     </div>
-    </div> 
-    {% endblock content %}
+  </div>
 
-    <!-- jQuery -->
-    <script src="{% static 'plugins/jquery/jquery.min.js' %}"></script>
-    <!-- jQuery UI 1.11.4 -->
-    <script src="{% static 'plugins/jquery-ui/jquery-ui.min.js' %}"></script>
-    <!-- Resolve conflict in jQuery UI tooltip with Bootstrap tooltip -->
-    <script>
-  $.widget.bridge('uibutton', $.ui.button)
-</script>
-    <!-- Bootstrap 4 -->
-    <script src="{% static 'plugins/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
-    <!-- ChartJS -->
-    <script src="{% static 'plugins/chart.js/Chart.min.js' %}"></script>
-    <!-- Sparkline -->
-    <script src="{% static 'plugins/sparklines/sparkline.js' %}"></script>
-    <!-- JQVMap -->
-    <script src="{% static 'plugins/jqvmap/jquery.vmap.min.js' %}"></script>
-    <script src="{% static 'plugins/jqvmap/maps/jquery.vmap.usa.js' %}"></script>
-    <!-- jQuery Knob Chart -->
-    <script src="{% static 'plugins/jquery-knob/jquery.knob.min.js' %}"></script>
-    <!-- daterangepicker -->
-    <script src="{% static 'plugins/moment/moment.min.js' %}"></script>
-    <script src="{% static 'plugins/daterangepicker/daterangepicker.js' %}"></script>
-    <!-- Tempusdominus Bootstrap 4 -->
-    <script src="{% static 'plugins/tempusdominus-bootstrap-4/js/tempusdominus-bootstrap-4.min.js' %}"></script>
-    <!-- Summernote -->
-    <script src="{% static 'plugins/summernote/summernote-bs4.min.js' %}"></script>
-    <!-- overlayScrollbars -->
-    <script src="{% static 'plugins/overlayScrollbars/js/jquery.overlayScrollbars.min.js' %}"></script>
-    <!-- AdminLTE App -->
-    <script src="{% static 'dist/js/adminlte.js' %}"></script>
-    <!-- AdminLTE for demo purposes -->
-    <script src="{% static 'dist/js/demo.js' %}"></script>
-    <!-- AdminLTE dashboard demo (This is only for demo purposes) -->
-    <script src="{% static 'dist/js/pages/dashboard.js' %}"></script>
-    </body>
-</html>
+  <div class="col-lg-8 mb-4">
+    <div class="card">
+      <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+        <h3 class="card-title font-weight-bold mb-0">All Courses</h3>
+        <span class="badge badge-primary">{{ CourseData|length }}</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead class="thead-light">
+              <tr>
+                <th>Code</th>
+                <th>Course Name</th>
+                <th>Semester</th>
+                <th class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in CourseData %}
+              <tr>
+                <td><span class="badge badge-light border">{{ c.course_code|default:"—" }}</span></td>
+                <td class="font-weight-medium">{{ c.course_name }}</td>
+                <td>{{ c.semester_name|default:"—" }}</td>
+                <td class="text-right">
+                  <a href="{% url 'course:search/' c.course_id %}" class="btn btn-xs btn-outline-info mr-1" title="Edit">
+                    <i class="fas fa-edit"></i>
+                  </a>
+                  <a href="{% url 'course:delete/' c.course_id %}" class="btn btn-xs btn-outline-danger" title="Delete" onclick="return confirm('Delete course {{ c.course_name|escapejs }}? This also removes its attendance records.');">
+                    <i class="fas fa-trash"></i>
+                  </a>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="text-center text-muted py-4">No courses added yet.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock content %}
