@@ -53,49 +53,67 @@ Reproducible evaluation script: [`evaluation/benchmark.py`](evaluation/benchmark
 
 ---
 
-## Quick Start (macOS / Linux / Windows)
+## How to Run Locally (macOS / Linux / Windows)
 
-### 1. Create virtual environment & install dependencies
+### Prerequisites
+- Python 3.10+ (tested on Python 3.14 on Apple Silicon macOS)
+- C++ build tools (`xcode-select --install` on macOS, `build-essential` on Linux, or Visual Studio Build Tools on Windows) for building `dlib` if no prebuilt wheel is available
+
+### 1. Clone the repository & set up a virtual environment
 ```bash
+git clone https://github.com/SMShoron/face-recognition-vFinal.git
+cd face-recognition-vFinal
+
 python3 -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+source .venv/bin/activate        # macOS / Linux
+# .venv\Scripts\activate         # Windows PowerShell / CMD
+
 pip install -r requirements.txt
 ```
+> **macOS tip:** If your shell aliases `python` to a global Python binary, run `.venv/bin/python` directly instead of `python` in the commands below.
 
-### 2. Initialize database & create admin account
-By default the project uses **SQLite** locally (set `DB_ENGINE=mysql` along with `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` to use MySQL).
+### 2. Initialize the database & create an admin account
+SQLite (`db.sqlite3`) is configured by default for zero-setup local usage (no MySQL installation required). To use MySQL instead, set `DB_ENGINE=mysql` along with `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, and `DB_PORT`.
 
 ```bash
 python manage.py migrate
 python manage.py createsuperuser
 ```
 
-### 3. Run the development server
+### 3. Start the web server
 ```bash
 python manage.py runserver
 ```
 
-Then open `http://127.0.0.1:8000/` in your browser:
-1. Log in at `/login/` using your superuser username/email and password.
-2. Add a course (**Courses**), register students with front-facing photos (**Students** — supports JPG, PNG, and iPhone HEIC), and optionally allocate faculty (**Faculty**).
-3. Return to **Take Attendance** (`/`), select a course, and click **Launch Live Camera Recognition** to run real-time face recognition directly in the browser with green/red bounding boxes and live attendance tracking.
-4. Open **Attendance Reports** (`/report/`) to filter by Student ID, Course, Student Name, or Date, and export to **PDF** or **CSV**.
+### 4. Using the Application
+Open **http://127.0.0.1:8000/** in your browser:
+1. **Admin Login (`/login/`):** Sign in with your superuser username (or email) and password.
+2. **Add Courses (`/course/add/`):** Create one or more courses (code, name, semester).
+3. **Register Students (`/accounts/add_user/`):** Add student details and upload a clear front-facing face photo (supports **JPG**, **PNG**, and iPhone **HEIC**). Uploaded photos are stored locally in `media/` (gitignored).
+4. **Allocate Faculty (`/faculty/add/`):** Optionally assign faculty members to courses.
+5. **Take Live Attendance (`/` → `/detect/`):** Select a course and click **Launch Live Camera Recognition**. Allow camera access in the browser:
+   - Registered students display a **green** box with Euclidean distance and consensus progress (`5/5 → PRESENT`), automatically recording daily attendance.
+   - Unregistered faces display a **red `UNKNOWN`** box and are rejected.
+6. **View & Export Reports (`/report/`):** Filter attendance records by **Student ID**, **Course**, **Student Name**, or **Date**, and export to **PDF** or **CSV**.
 
 ---
 
 ## Running Tests & Reproducing the Benchmark
 
 ```bash
-# Run unit tests & Django regression tests
-python manage.py test
+# Run Django check and all 16 unit + integration tests
+python manage.py check
+python manage.py test --verbosity=2
 
-# Reproduce the full LFW open-set benchmark and plots
+# Reproduce the full LFW open-set benchmark and regenerate plots
+# (auto-downloads LFW into evaluation/data/ on first run)
 python evaluation/benchmark.py
 ```
 
 ### Environment Variables (Optional)
 - `DJANGO_SECRET_KEY`: Production secret key
 - `DJANGO_DEBUG`: `True` / `False` (default `True`)
+- `DJANGO_TIME_ZONE`: IANA timezone name (defaults to auto-detecting your system timezone, e.g. `America/New_York`)
 - `DB_ENGINE`: `sqlite` (default) or `mysql`
 - `FACE_MATCH_THRESHOLD`: Euclidean distance cutoff (default `0.51`)
 - `FACE_DETECT_SCALE`: Detection downscale factor (default `0.5`)

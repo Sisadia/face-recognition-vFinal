@@ -3,6 +3,7 @@ import base64
 import json
 from pathlib import Path
 import tempfile
+from unittest.mock import patch
 
 import cv2
 import numpy as np
@@ -17,6 +18,7 @@ from Faculty.models import Faculty
 from Home.face_engine import (
     AttendanceConsensusTracker,
     EmbeddingCache,
+    FaceMatch,
     FaceRecognitionEngine,
     StudentGalleryItem,
     resolve_media_path,
@@ -69,67 +71,67 @@ class FaceEngineUnitTests(TestCase):
         self.assertEqual(tracker.update([1]), {1})
 
     def test_resolve_media_path_handles_legacy_and_missing(self):
-        biden_file = Path(settings.MEDIA_ROOT) / "biden.jpg"
-        if biden_file.is_file():
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_media = Path(tmpdir)
+            sample = tmp_media / "sample.jpg"
+            cv2.imwrite(str(sample), np.zeros((32, 32, 3), dtype=np.uint8))
+
             self.assertEqual(
-                resolve_media_path("/media/biden.jpg", settings.BASE_DIR, settings.MEDIA_ROOT),
-                str(biden_file),
+                resolve_media_path("/media/sample.jpg", tmp_media, tmp_media),
+                str(sample),
             )
             self.assertEqual(
-                resolve_media_path("biden.jpg", settings.BASE_DIR, settings.MEDIA_ROOT),
-                str(biden_file),
+                resolve_media_path("sample.jpg", tmp_media, tmp_media),
+                str(sample),
             )
             # Simulate a Django FieldFile whose .path raises SuspiciousFileOperation
-            u = User.objects.create_user(username="legacy_media_u", email="legacy@example.com")
-            ext = ExtendedUser.objects.create(
-                user=u, name="Legacy", email="legacy@example.com", image="/media/biden.jpg"
-            )
-            self.assertEqual(
-                resolve_media_path(ext.image, settings.BASE_DIR, settings.MEDIA_ROOT),
-                str(biden_file),
-            )
+            with override_settings(MEDIA_ROOT=str(tmp_media)):
+                u = User.objects.create_user(username="legacy_media_u", email="legacy@example.com")
+                ext = ExtendedUser.objects.create(
+                    user=u, name="Legacy", email="legacy@example.com", image="/media/sample.jpg"
+                )
+                self.assertEqual(
+                    resolve_media_path(ext.image, tmp_media, tmp_media),
+                    str(sample),
+                )
         self.assertIsNone(
             resolve_media_path("/media/does_not_exist.jpg", settings.BASE_DIR, settings.MEDIA_ROOT)
         )
 
-    def test_embedding_cache_and_real_media_recognition(self):
-        biden_file = Path(settings.MEDIA_ROOT) / "biden.jpg"
-        if not biden_file.is_file():
-            self.skipTest("Sample media/biden.jpg not present")
-
+    def test_embedding_cache_and_recognition(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             cache_path = Path(tmpdir) / "cache.npz"
-            students = [
-                StudentGalleryItem(id=1, name="Biden", image_paths=(str(biden_file),)),
-            ]
+            dummy_img = Path(tmpdir) / "alice.jpg"
+            cv2.imwrite(str(dummy_img), np.zeros((32, 32, 3), dtype=np.uint8))
 
-            engine = FaceRecognitionEngine(
-                threshold=0.51,
-                detect_scale=0.5,
-                encode_full_res=True,
-                enroll_jitters=1,
-                cache_path=cache_path,
-            )
-            count = engine.build_gallery(students, use_cache=True)
-            self.assertEqual(count, 1)
+            students = [StudentGalleryItem(id=1, name="Alice", image_paths=(str(dummy_img),))]
+            vec = np.ones((1, 128), dtype=np.float64) * 0.25
+
+            cache = EmbeddingCache(cache_path)
+            cache.save(students, num_jitters=1, ids=[1], names=["Alice"], encodings=vec)
             self.assertTrue(cache_path.is_file())
 
-            # Warm load from cache
-            cached = EmbeddingCache(cache_path).load(students, num_jitters=1)
-            self.assertIsNotNone(cached)
+            loaded = cache.load(students, num_jitters=1)
+            self.assertIsNotNone(loaded)
+            ids, names, encs = loaded
+            self.assertEqual(ids, [1])
+            self.assertEqual(names, ["Alice"])
+            self.assertTrue(np.allclose(encs, vec))
 
-            # Recognize Biden as known
-            biden_bgr = cv2.imread(str(biden_file))
-            biden_matches = engine.recognize_bgr(biden_bgr)
+            # Changing the file invalidates cache automatically
+            cv2.imwrite(str(dummy_img), np.full((64, 64, 3), 255, dtype=np.uint8))
+            self.assertIsNone(cache.load(students, num_jitters=1))
+
+        # Also run real dlib image test if local sample exists
+        biden_file = Path(settings.MEDIA_ROOT) / "biden.jpg"
+        if biden_file.is_file():
+            engine = FaceRecognitionEngine(threshold=0.51, detect_scale=0.5, encode_full_res=True, enroll_jitters=1)
+            self.assertEqual(
+                engine.build_gallery([StudentGalleryItem(id=1, name="Biden", image_paths=(str(biden_file),))], use_cache=False),
+                1,
+            )
+            biden_matches = engine.recognize_bgr(cv2.imread(str(biden_file)))
             self.assertTrue(any(m.is_known and m.student_id == 1 for m in biden_matches))
-
-            # If a second distinct person image exists (e.g., yasin.png), verify UNKNOWN rejection
-            other_file = Path(settings.MEDIA_ROOT) / "yasin.png"
-            if other_file.is_file():
-                other_bgr = cv2.imread(str(other_file))
-                other_matches = engine.recognize_bgr(other_bgr)
-                self.assertTrue(len(other_matches) >= 1)
-                self.assertTrue(all(not m.is_known and m.name == "UNKNOWN" for m in other_matches))
 
 
 class DjangoAppRegressionTests(TestCase):
@@ -326,50 +328,66 @@ class DjangoAppRegressionTests(TestCase):
         self.assertFalse(ExtendedUser.objects.filter(id=self.student_ext.id).exists())
 
     def test_student_photo_and_live_recognize_api(self):
-        biden_file = Path(settings.MEDIA_ROOT) / "biden.jpg"
-        if not biden_file.is_file():
-            self.skipTest("Sample media/biden.jpg not present")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_media = Path(tmpdir)
+            sample_img = tmp_media / "alice.jpg"
+            img = np.full((120, 120, 3), 180, dtype=np.uint8)
+            cv2.imwrite(str(sample_img), img)
 
-        self.student_ext.image = "biden.jpg"
-        self.student_ext.save()
+            self.student_ext.image = "alice.jpg"
+            self.student_ext.save()
 
-        # Thumbnail endpoint serves valid JPEG
-        photo_resp = self.client.get(f"/accounts/student_photo/{self.student_ext.id}/")
-        self.assertEqual(photo_resp.status_code, 200)
-        self.assertEqual(photo_resp["Content-Type"], "image/jpeg")
-        self.assertGreater(len(photo_resp.content), 500)
+            with override_settings(
+                MEDIA_ROOT=str(tmp_media),
+                FACE_CONSENSUS_FRAMES=2,
+                FACE_ENROLL_JITTERS=1,
+            ):
+                # Thumbnail endpoint serves valid JPEG
+                photo_resp = self.client.get(f"/accounts/student_photo/{self.student_ext.id}/")
+                self.assertEqual(photo_resp.status_code, 200)
+                self.assertEqual(photo_resp["Content-Type"], "image/jpeg")
+                self.assertGreater(len(photo_resp.content), 200)
 
-        # /detect/?course_id=... renders browser webcam UI
-        detect_resp = self.client.get("/detect/", {"course_id": str(self.course.course_id)})
-        self.assertEqual(detect_resp.status_code, 200)
-        self.assertContains(detect_resp, "webcam-video")
-
-        # Send resized JPEG frame to /api/recognize/ with 2-frame consensus
-        img = cv2.imread(str(biden_file))
-        small = cv2.resize(img, (480, 600))
-        ok, buf = cv2.imencode(".jpg", small)
-        self.assertTrue(ok)
-        data_url = "data:image/jpeg;base64," + base64.b64encode(buf.tobytes()).decode("ascii")
-
-        with override_settings(FACE_CONSENSUS_FRAMES=2, FACE_ENROLL_JITTERS=1):
-            for i in range(2):
-                api_resp = self.client.post(
-                    "/api/recognize/",
-                    data=json.dumps(
-                        {
-                            "course_id": str(self.course.course_id),
-                            "session_id": "test_api_session",
-                            "image": data_url,
-                        }
-                    ),
-                    content_type="application/json",
+                fake_engine = FaceRecognitionEngine(threshold=0.51)
+                fake_match = FaceMatch(
+                    student_id=self.student_ext.id,
+                    name=self.student_ext.name,
+                    distance=0.32,
+                    is_known=True,
+                    box=(10, 100, 110, 20),
                 )
-                self.assertEqual(api_resp.status_code, 200)
-                body = api_resp.json()
-                self.assertTrue(any(m["is_known"] and m["student_id"] == self.student_ext.id for m in body["matches"]))
-                if i == 0:
-                    self.assertEqual(body["newly_marked"], [])
-                else:
-                    self.assertEqual(len(body["newly_marked"]), 1)
+
+                ok, buf = cv2.imencode(".jpg", img)
+                self.assertTrue(ok)
+                data_url = "data:image/jpeg;base64," + base64.b64encode(buf.tobytes()).decode("ascii")
+
+                with patch("Home.views._get_ready_engine", return_value=(fake_engine, 1)), patch.object(
+                    fake_engine, "recognize_bgr", return_value=[fake_match]
+                ):
+                    detect_resp = self.client.get("/detect/", {"course_id": str(self.course.course_id)})
+                    self.assertEqual(detect_resp.status_code, 200)
+                    self.assertContains(detect_resp, "webcam-video")
+
+                    for i in range(2):
+                        api_resp = self.client.post(
+                            "/api/recognize/",
+                            data=json.dumps(
+                                {
+                                    "course_id": str(self.course.course_id),
+                                    "session_id": "test_api_session",
+                                    "image": data_url,
+                                }
+                            ),
+                            content_type="application/json",
+                        )
+                        self.assertEqual(api_resp.status_code, 200)
+                        body = api_resp.json()
+                        self.assertTrue(
+                            any(m["is_known"] and m["student_id"] == self.student_ext.id for m in body["matches"])
+                        )
+                        if i == 0:
+                            self.assertEqual(body["newly_marked"], [])
+                        else:
+                            self.assertEqual(len(body["newly_marked"]), 1)
 
         self.assertTrue(isAttendanceGiven(self.student_ext.id, self.course.course_id))

@@ -11,12 +11,10 @@ db.sqlite3
 .env
 *.log
 
-# Uploaded user photos (keep sample biden.jpg for tests)
-media/*
-!media/biden.jpg
+# Uploaded user photos and local media
+media/
 
 # Cache, evaluation data & OS artifacts
-media/.embedding_cache.npz
 evaluation/data/
 evaluation/.mplconfig/
 .DS_Store
